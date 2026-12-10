@@ -52,10 +52,6 @@
     <string name="section_network_speed">네트워크 속도</string>
     <string name="download">다운로드</string>
     <string name="upload">업로드</string>
-    <string name="speed_initial">0 KB/초</string>
-    <string name="speed_mb">%1$.1f MB/초</string>
-    <string name="speed_kb">%1$.1f KB/초</string>
-    <string name="speed_b">%1$d B/초</string>
     <string name="notification_channel_overlay">O.status 오버레이</string>
     <string name="notification_active">실행 중</string>
 </resources>

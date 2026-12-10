@@ -52,10 +52,6 @@
     <string name="section_network_speed">網路速度</string>
     <string name="download">下載</string>
     <string name="upload">上傳</string>
-    <string name="speed_initial">0 KB/秒</string>
-    <string name="speed_mb">%1$.1f MB/秒</string>
-    <string name="speed_kb">%1$.1f KB/秒</string>
-    <string name="speed_b">%1$d B/秒</string>
     <string name="notification_channel_overlay">O.status 懸浮圖層</string>
     <string name="notification_active">執行中</string>
 </resources>

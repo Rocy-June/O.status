@@ -52,10 +52,6 @@
     <string name="section_network_speed">网速</string>
     <string name="download">下载</string>
     <string name="upload">上传</string>
-    <string name="speed_initial">0 KB/秒</string>
-    <string name="speed_mb">%1$.1f MB/秒</string>
-    <string name="speed_kb">%1$.1f KB/秒</string>
-    <string name="speed_b">%1$d B/秒</string>
     <string name="notification_channel_overlay">O.status 悬浮层</string>
     <string name="notification_active">运行中</string>
 </resources>

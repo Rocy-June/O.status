@@ -59,10 +59,10 @@
     <string name="section_network_speed">NETWORK SPEED</string>
     <string name="download">Download</string>
     <string name="upload">Upload</string>
-    <string name="speed_initial">0 KB/s</string>
-    <string name="speed_mb">%1$.1f MB/s</string>
-    <string name="speed_kb">%1$.1f KB/s</string>
-    <string name="speed_b">%1$d B/s</string>
+    <string name="speed_initial" translatable="false">0 KB/s</string>
+    <string name="speed_mb" translatable="false">%1$.1f MB/s</string>
+    <string name="speed_kb" translatable="false">%1$.1f KB/s</string>
+    <string name="speed_b" translatable="false">%1$d B/s</string>
     <string name="notification_channel_overlay">O.status overlay</string>
     <string name="notification_active">Active</string>
 </resources>
