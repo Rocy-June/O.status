@@ -48,17 +48,17 @@ class PositionSizeActivity : AppCompatActivity() {
             marginStart = -dp(12)
             bottomMargin = dp(2)
         })
-        content.addView(TextView(this).apply{text="Position & Size";textSize=34f;setTextColor(primary);typeface=Typeface.create("sans-serif",Typeface.BOLD);setPadding(dp(2),0,0,dp(14))})
+        content.addView(TextView(this).apply{text=getString(R.string.position_size);textSize=34f;setTextColor(primary);typeface=Typeface.create("sans-serif",Typeface.BOLD);setPadding(dp(2),0,0,dp(14))})
 
-        content.addView(TextView(this).apply{text="POSITION";textSize=13f;setTextColor(secondary);setPadding(dp(16),dp(2),0,dp(7))})
+        content.addView(TextView(this).apply{text=getString(R.string.section_position);textSize=13f;setTextColor(secondary);setPadding(dp(16),dp(2),0,dp(7))})
         content.addView(positionSelector(), LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(18)})
 
         val card=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=GradientDrawable().apply{setColor(cardColor);cornerRadius=dp(14).toFloat()};clipToOutline=true}
-        val r1=controlRow("Size", { adjustSize(-5) }, { adjustSize(5) }); sizeValue=r1.second; card.addView(r1.first); card.addView(sep())
-        val r2=controlRow("Horizontal", { adjust("duo_h_offset",-1) }, { adjust("duo_h_offset",1) }); hValue=r2.second; card.addView(r2.first); card.addView(sep())
-        val r3=controlRow("Vertical", { adjust("duo_v_offset_v2",-1) }, { adjust("duo_v_offset_v2",1) }); vValue=r3.second; card.addView(r3.first)
+        val r1=controlRow(getString(R.string.size), "duo_scale_v3_pct", 100, { adjustSize(-5) }, { adjustSize(5) }); sizeValue=r1.second; card.addView(r1.first); card.addView(sep())
+        val r2=controlRow(getString(R.string.horizontal), "duo_h_offset", 0, { adjust("duo_h_offset",-1) }, { adjust("duo_h_offset",1) }); hValue=r2.second; card.addView(r2.first); card.addView(sep())
+        val r3=controlRow(getString(R.string.vertical), "duo_v_offset_v2", 0, { adjust("duo_v_offset_v2",-1) }, { adjust("duo_v_offset_v2",1) }); vValue=r3.second; card.addView(r3.first)
         content.addView(card)
-        content.addView(Button(this).apply{text="Reset to Default";textSize=16f;isAllCaps=false;stateListAnimator=null;elevation=0f;translationZ=0f;setTextColor(primary);background=GradientDrawable().apply{setColor(cardColor);cornerRadius=dp(14).toFloat()};setOnClickListener{prefs.edit().putString("duo_side","right").putInt("duo_scale_v3_pct",100).putInt("duo_h_offset",0).putInt("duo_v_offset_v2",0).apply(); refresh(); applyNow()};layoutParams=LinearLayout.LayoutParams(-1,dp(54)).apply{topMargin=dp(20)}})
+        content.addView(Button(this).apply{text=getString(R.string.reset_to_default);textSize=16f;isAllCaps=false;stateListAnimator=null;elevation=0f;translationZ=0f;setTextColor(primary);background=GradientDrawable().apply{setColor(cardColor);cornerRadius=dp(14).toFloat()};setOnClickListener{prefs.edit().putString("duo_side","right").putInt("duo_scale_v3_pct",100).putInt("duo_h_offset",0).putInt("duo_v_offset_v2",0).apply(); refresh(); applyNow()};layoutParams=LinearLayout.LayoutParams(-1,dp(54)).apply{topMargin=dp(20)}})
         scroll.addView(content);GeistTypography.apply(scroll)
         setContentView(scroll);refresh()
     }
@@ -73,7 +73,7 @@ class PositionSizeActivity : AppCompatActivity() {
             text=label; textSize=15f; gravity=Gravity.CENTER; typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
             setOnClickListener { if (prefs.getString("duo_side","right") != side) { prefs.edit().putString("duo_side",side).apply(); refresh(); applyNow() } }
         }
-        leftButton=segment("Left","left"); rightButton=segment("Right","right")
+        leftButton=segment(getString(R.string.left),"left"); rightButton=segment(getString(R.string.right),"right")
         outer.addView(leftButton,LinearLayout.LayoutParams(0,-1,1f))
         outer.addView(rightButton,LinearLayout.LayoutParams(0,-1,1f))
         return outer
@@ -85,12 +85,12 @@ class PositionSizeActivity : AppCompatActivity() {
         style(leftButton,side=="left"); style(rightButton,side!="left")
     }
 
-    private fun controlRow(title:String, minus:()->Unit, plus:()->Unit):Pair<LinearLayout,TextView>{
+    private fun controlRow(title:String, key:String, defaultValue:Int, minus:()->Unit, plus:()->Unit):Pair<LinearLayout,TextView>{
         val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(16),dp(8),dp(12),dp(8));minimumHeight=dp(62)}
         row.addView(TextView(this).apply{text=title;textSize=16f;setTextColor(primary)},LinearLayout.LayoutParams(0,-2,1f))
         row.addView(roundControl("−", minus),LinearLayout.LayoutParams(dp(38),dp(38)))
         val value=TextView(this).apply{textSize=15f;setTextColor(secondary);gravity=Gravity.CENTER;text="0";setOnClickListener {
-            when(title) { "Size" -> prefs.edit().putInt("duo_scale_v3_pct",100).apply(); "Horizontal" -> prefs.edit().putInt("duo_h_offset",0).apply(); "Vertical" -> prefs.edit().putInt("duo_v_offset_v2",0).apply() }
+            prefs.edit().putInt(key, defaultValue).apply()
             refresh(); applyNow()
         }}
         row.addView(value,LinearLayout.LayoutParams(dp(72),dp(42)))
@@ -130,8 +130,14 @@ class PositionSizeActivity : AppCompatActivity() {
         refresh()
         applyNow()
     }
-    private fun refresh(){sizeValue?.text="${prefs.getInt("duo_scale_v3_pct",100)}%";hValue?.text=signed(prefs.getInt("duo_h_offset",0));vValue?.text=signed(prefs.getInt("duo_v_offset_v2",0));updateSelector()}
-    private fun signed(v:Int)=if(v>0) "+$v" else "$v"
+    private fun refresh() {
+        val percent = java.text.NumberFormat.getPercentInstance(resources.configuration.locales[0])
+        sizeValue?.text = percent.format(prefs.getInt("duo_scale_v3_pct", 100) / 100.0)
+        hValue?.text = signed(prefs.getInt("duo_h_offset", 0))
+        vValue?.text = signed(prefs.getInt("duo_v_offset_v2", 0))
+        updateSelector()
+    }
+    private fun signed(v:Int)=String.format(resources.configuration.locales[0], if (v > 0) "%+d" else "%d", v)
     private fun applyNow(){if(prefs.getBoolean("duo_enabled",true)&&Settings.canDrawOverlays(this)){ContextCompat.startForegroundService(this,Intent(this,StatusBarService::class.java))}}
     private fun sep()=View(this).apply{setBackgroundColor(separator);layoutParams=LinearLayout.LayoutParams(-1,1).apply{marginStart=dp(16)}}
     private fun dp(v:Int)=(v*d+0.5f).toInt()

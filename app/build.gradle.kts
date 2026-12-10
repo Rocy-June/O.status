@@ -2,9 +2,11 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
  buildFeatures { aidl = true }
  namespace="com.catch7ng.ostatus"
+ androidResources { generateLocaleConfig = true }
  compileSdk=35
  defaultConfig {
   applicationId="com.catch7ng.ostatus"
+  resourceConfigurations += listOf("en", "b+zh+Hans", "b+zh+Hant")
   minSdk=29
   targetSdk=35
   versionCode = 43

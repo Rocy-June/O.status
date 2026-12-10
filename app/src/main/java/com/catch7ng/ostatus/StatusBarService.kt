@@ -2,10 +2,12 @@ package com.catch7ng.ostatus
 
 import android.app.*
 import android.content.*
+import android.content.res.Configuration
 import android.graphics.PixelFormat
 import android.os.*
 import android.provider.Settings
 import android.view.*
+import androidx.core.content.ContextCompat
 
 class StatusBarService : Service() {
     private lateinit var wm: WindowManager
@@ -289,9 +291,7 @@ class StatusBarService : Service() {
         autoHideInFullScreen = true
         if (!BootPrefs.isEnabled(this)) { stopSelf(); return }
 
-        val nm=getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel("duo5","O.status overlay",NotificationManager.IMPORTANCE_LOW))
-        startForeground(5,Notification.Builder(this,"duo5").setContentTitle("O.status").setContentText("Active").setSmallIcon(android.R.drawable.ic_menu_info_details).build())
+        updateForegroundNotification()
 
         val d=resources.displayMetrics.density
         val baseScale=.62f+pref.getInt("size5",24)/200f
@@ -332,9 +332,33 @@ class StatusBarService : Service() {
         v.start()
     }
 
+    private var notificationLanguageTags: String? = null
+
+    private fun updateForegroundNotification() {
+        val localized = ContextCompat.getContextForLanguage(this)
+        val languageTags = localized.resources.configuration.locales.toLanguageTags()
+        if (notificationLanguageTags == languageTags) return
+        val channelId = "duo5"
+        val channel = NotificationChannel(channelId, localized.getString(R.string.notification_channel_overlay), NotificationManager.IMPORTANCE_LOW)
+        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val notification = Notification.Builder(this, channelId)
+            .setContentTitle(localized.getString(R.string.app_name))
+            .setContentText(localized.getString(R.string.notification_active))
+            .setSmallIcon(android.R.drawable.ic_menu_info_details)
+            .build()
+        startForeground(5, notification)
+        notificationLanguageTags = languageTags
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::v.isInitialized) updateForegroundNotification()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         refreshColorMode()
         if (::v.isInitialized) {
+            updateForegroundNotification()
             val pref = getSharedPreferences("settings", MODE_PRIVATE)
             v.setBatteryPercentageEnabled(pref.getBoolean("battery_percentage", BootPrefs.batteryPercentage(this)))
         }

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">O.status</string>
+    <string name="shizuku" translatable="false">Shizuku</string>
+    <string name="github" translatable="false">GitHub</string>
+    <string name="copyright_notice" translatable="false">© 2026 CATCH7NG.L</string>
+    <string name="section_status_bar">O STATUS BAR</string>
+    <string name="status_bar">O Status Bar</string>
+    <string name="section_appearance">APPEARANCE</string>
+    <string name="indicator_colour">Indicator Colour</string>
+    <string name="battery_percentage">Battery Percentage</string>
+    <string name="position_size">Position &amp; Size</string>
+    <string name="section_permissions">PERMISSIONS</string>
+    <string name="display_over_apps">Display Over Apps</string>
+    <string name="phone_status">Phone Status</string>
+    <string name="do_not_disturb_access">Do Not Disturb Access</string>
+    <string name="section_options">OPTIONS</string>
+    <string name="details">Details</string>
+    <string name="language">Language</string>
+    <string name="system_default">System default</string>
+    <string name="version_label">V%1$s</string>
+    <string name="shizuku_explanation">Dynamic Auto requires Shizuku, a third-party app, to enable status bar colour detection.</string>
+    <string name="colour_black">Black</string>
+    <string name="colour_white">White</string>
+    <string name="colour_auto">Auto</string>
+    <string name="allowed">Allowed</string>
+    <string name="permission_required">"Required  ›"</string>
+    <string name="shizuku_not_installed">"Not Installed  ›"</string>
+    <string name="shizuku_not_connected">"Not Connected  ›"</string>
+    <string name="connected">Connected</string>
+    <string name="back">Back</string>
+    <string name="section_position">POSITION</string>
+    <string name="size">Size</string>
+    <string name="horizontal">Horizontal</string>
+    <string name="vertical">Vertical</string>
+    <string name="reset_to_default">Reset to Default</string>
+    <string name="left">Left</string>
+    <string name="right">Right</string>
+    <string name="section_battery">BATTERY</string>
+    <string name="battery">Battery</string>
+    <string name="section_wifi">WI-FI</string>
+    <string name="wifi" translatable="false">Wi-Fi</string>
+    <string name="section_mobile">MOBILE</string>
+    <string name="mobile">Mobile</string>
+    <string name="unavailable">Unavailable</string>
+    <string name="charging">Charging</string>
+    <string name="battery_full">Full</string>
+    <string name="power_saving">Power Saving</string>
+    <string name="not_connected">Not Connected</string>
+    <string name="signal_excellent">Excellent</string>
+    <string name="signal_good">Good</string>
+    <string name="signal_fair">Fair</string>
+    <string name="signal_weak">Weak</string>
+    <string name="wifi_summary">"%1$s   %2$s"</string>
+    <string name="phone_permission_required">Phone permission required</string>
+    <string name="no_active_sim">No active SIM</string>
+    <string name="sim_slot">SIM %1$d</string>
+    <string name="sim_slot_data">"SIM %1$d  DATA"</string>
+    <string name="section_network_speed">NETWORK SPEED</string>
+    <string name="download">Download</string>
+    <string name="upload">Upload</string>
+    <string name="speed_initial">0 KB/s</string>
+    <string name="speed_mb">%1$.1f MB/s</string>
+    <string name="speed_kb">%1$.1f KB/s</string>
+    <string name="speed_b">%1$d B/s</string>
+    <string name="notification_channel_overlay">O.status overlay</string>
+    <string name="notification_active">Active</string>
+</resources>

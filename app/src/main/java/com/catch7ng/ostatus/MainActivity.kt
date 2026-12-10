@@ -15,10 +15,14 @@ import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.*
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
 import rikka.shizuku.Shizuku
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
@@ -73,16 +77,17 @@ class MainActivity : AppCompatActivity() {
         }
 
         content.addView(TextView(this).apply {
-            text = "O.status"
+            text = getString(R.string.app_name)
             textSize = 34f
             setTextColor(primary)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
             setPadding(dp(2), 0, 0, dp(4))
         })
-        sectionTitle(content, "O STATUS BAR")
+        sectionTitle(content, getString(R.string.section_status_bar))
         val mainCard = card()
-        val onRow = row("O Status Bar")
+        val onRow = row(getString(R.string.status_bar))
         val enabledSwitch = OStatusSwitch(this).apply {
+            contentDescription = getString(R.string.status_bar)
             isOn = prefs.getBoolean("duo_enabled", true)
             onToggleRequested = { requested ->
                 if (requested && !Settings.canDrawOverlays(this@MainActivity)) {
@@ -102,16 +107,17 @@ class MainActivity : AppCompatActivity() {
         mainCard.addView(onRow)
         content.addView(mainCard)
 
-        sectionTitle(content, "APPEARANCE")
+        sectionTitle(content, getString(R.string.section_appearance))
         val appearance = card()
-        val colorRow = row("Indicator Colour")
+        val colorRow = row(getString(R.string.indicator_colour))
         colorValue = colourChoiceLabel(colorName())
         colorRow.addView(colorValue)
         colorRow.setOnClickListener { cycleIndicatorColour() }
         appearance.addView(colorRow)
         appearance.addView(separatorView())
-        val batteryPercentageRow = row("Battery Percentage")
+        val batteryPercentageRow = row(getString(R.string.battery_percentage))
         val batteryPercentageSwitch = OStatusSwitch(this).apply {
+            contentDescription = getString(R.string.battery_percentage)
             isOn = prefs.getBoolean("battery_percentage", false)
             onToggleRequested = { requested ->
                 prefs.edit().putBoolean("battery_percentage", requested).apply()
@@ -126,33 +132,38 @@ class MainActivity : AppCompatActivity() {
         batteryPercentageRow.setOnClickListener { batteryPercentageSwitch.requestToggle() }
         appearance.addView(batteryPercentageRow)
         appearance.addView(separatorView())
-        val positionRow = row("Position & Size")
+        val positionRow = row(getString(R.string.position_size))
         positionRow.addView(ForwardChevronView(this), LinearLayout.LayoutParams(dp(18), dp(32)))
         positionRow.setOnClickListener { startActivity(Intent(this, PositionSizeActivity::class.java)) }
         appearance.addView(positionRow)
         content.addView(appearance)
 
-        sectionTitle(content, "PERMISSIONS")
+        sectionTitle(content, getString(R.string.section_permissions))
         val permissions = card()
-        val overlayRow = permissionRow("Display Over Apps") { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
+        val overlayRow = permissionRow(getString(R.string.display_over_apps)) { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
         overlayValue = overlayRow.second; permissions.addView(overlayRow.first)
         permissions.addView(separatorView())
-        val phoneRow = permissionRow("Phone Status") { ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_PHONE_STATE), 10) }
+        val phoneRow = permissionRow(getString(R.string.phone_status)) { ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_PHONE_STATE), 10) }
         phoneValue = phoneRow.second; permissions.addView(phoneRow.first)
         permissions.addView(separatorView())
-        val dndRow = permissionRow("Do Not Disturb Access") { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
+        val dndRow = permissionRow(getString(R.string.do_not_disturb_access)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
         dndValue = dndRow.second; permissions.addView(dndRow.first)
         permissions.addView(separatorView())
-        val shizukuRow = permissionRow("Shizuku") { handleShizukuClick() }
+        val shizukuRow = permissionRow(getString(R.string.shizuku)) { handleShizukuClick() }
         shizukuValue = shizukuRow.second; permissions.addView(shizukuRow.first)
         content.addView(permissions)
 
-        sectionTitle(content, "OPTIONS")
+        sectionTitle(content, getString(R.string.section_options))
         val options = card()
-        val detailsRow = row("Details")
+        val detailsRow = row(getString(R.string.details))
         detailsRow.addView(ForwardChevronView(this), LinearLayout.LayoutParams(dp(18), dp(32)))
         detailsRow.setOnClickListener { startActivity(Intent(this, DetailsActivity::class.java)) }
         options.addView(detailsRow)
+        options.addView(separatorView())
+        val languageRow = row(getString(R.string.language))
+        languageRow.addView(ForwardChevronView(this), LinearLayout.LayoutParams(dp(18), dp(32)))
+        languageRow.setOnClickListener { showLanguagePicker() }
+        options.addView(languageRow)
         content.addView(options)
 
         val footer = LinearLayout(this).apply {
@@ -175,13 +186,13 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
         }
-        footerMain.addView(footerText("V${displayVersion()}"))
+        footerMain.addView(footerText(getString(R.string.version_label, displayVersion())))
         footerMain.addView(footerText("  ·  "))
-        footerMain.addView(footerText("GitHub", true))
+        footerMain.addView(footerText(getString(R.string.github), true))
         footerMain.addView(footerText("  ·  "))
-        footerMain.addView(footerText("© 2026 CATCH7NG.L"))
+        footerMain.addView(footerText(getString(R.string.copyright_notice)))
         footer.addView(footerMain)
-        footer.addView(footerText("Dynamic Auto requires Shizuku, a third-party app, to enable status bar colour detection.").apply {
+        footer.addView(footerText(getString(R.string.shizuku_explanation)).apply {
             textSize = 10.5f
             setPadding(0, dp(4), 0, 0)
         })
@@ -198,6 +209,27 @@ class MainActivity : AppCompatActivity() {
         refreshPermissionStates()
     }
 
+    private fun showLanguagePicker() {
+        val locales = listOf("en", "zh-Hans", "zh-Hant").map(Locale::forLanguageTag)
+        val choices = listOf(getString(R.string.system_default)) + locales.map { it.getDisplayName(it) }
+        val current = AppCompatDelegate.getApplicationLocales()[0]
+        val selected = if (current == null) 0 else locales.indexOfFirst {
+            LocaleListCompat.matchesLanguageAndScript(it, current)
+        } + 1
+        AlertDialog.Builder(this)
+            .setTitle(R.string.language)
+            .setSingleChoiceItems(choices.toTypedArray(), selected) { dialog, index ->
+                dialog.dismiss()
+                val requested = if (index == 0) {
+                    LocaleListCompat.getEmptyLocaleList()
+                } else {
+                    LocaleListCompat.create(locales[index - 1])
+                }
+                AppCompatDelegate.setApplicationLocales(requested)
+            }
+            .show()
+    }
+
     private fun cycleIndicatorColour() {
         val current = prefs.getString("color_mode", "auto") ?: "auto"
         val next = when (current) {
@@ -206,11 +238,7 @@ class MainActivity : AppCompatActivity() {
             else -> "auto"
         }
         prefs.edit().putString("color_mode", next).apply()
-        colorValue?.text = when (next) {
-            "black" -> "Black"
-            "white" -> "White"
-            else -> "Auto"
-        }
+        colorValue?.text = colorName()
         if (prefs.getBoolean("duo_enabled", true) && Settings.canDrawOverlays(this)) {
             // Ask the existing service to refresh its colour lifecycle in-place.
             // Avoid stop/start races when switching Black/White back to Auto.
@@ -243,7 +271,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setPermission(v: TextView, granted: Boolean) {
-        v.text = if (granted) "Allowed" else "Required  ›"
+        v.text = if (granted) getString(R.string.allowed) else getString(R.string.permission_required)
         v.setTextColor(if (granted) secondary else primary)
     }
 
@@ -263,7 +291,6 @@ class MainActivity : AppCompatActivity() {
         init {
             isClickable = true
             isFocusable = true
-            contentDescription = "O Status Bar"
             setOnClickListener { requestToggle() }
         }
 
@@ -331,7 +358,11 @@ class MainActivity : AppCompatActivity() {
         return raw
     }
 
-    private fun colorName() = when (prefs.getString("color_mode", "auto")) { "black" -> "Black"; "white" -> "White"; else -> "Auto" }
+    private fun colorName() = getString(when (prefs.getString("color_mode", "auto")) {
+        "black" -> R.string.colour_black
+        "white" -> R.string.colour_white
+        else -> R.string.colour_auto
+    })
 
     private fun sectionTitle(parent: LinearLayout, title: String) {
         parent.addView(TextView(this).apply {

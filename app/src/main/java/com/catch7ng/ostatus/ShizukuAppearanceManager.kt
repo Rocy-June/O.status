@@ -46,6 +46,10 @@ class ShizukuAppearanceManager(private val context: Context, private val onColou
         fun isInstalled(context: Context) = try { context.packageManager.getPackageInfo("moe.shizuku.privileged.api", 0); true } catch (_: Exception) { false }
         fun isRunning() = try { Shizuku.pingBinder() } catch (_: Throwable) { false }
         fun isAuthorized() = isRunning() && try { Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED } catch (_: Throwable) { false }
-        fun status(context: Context) = when { !isInstalled(context) -> "Not Installed  ›"; !isRunning() -> "Not Connected  ›"; !isAuthorized() -> "Not Connected  ›"; else -> "Connected" }
+        fun status(context: Context) = context.getString(when {
+            !isInstalled(context) -> R.string.shizuku_not_installed
+            !isRunning() || !isAuthorized() -> R.string.shizuku_not_connected
+            else -> R.string.connected
+        })
     }
 }
