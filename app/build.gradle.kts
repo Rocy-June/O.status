@@ -9,8 +9,8 @@ android {
   resourceConfigurations += listOf("en", "b+zh+Hans", "b+zh+Hant", "ko")
   minSdk=29
   targetSdk=35
-  versionCode = 43
-  versionName = "3.0.0"
+  versionCode = 44
+  versionName = "3.0.1"
  }
  compileOptions {
   sourceCompatibility=JavaVersion.VERSION_17

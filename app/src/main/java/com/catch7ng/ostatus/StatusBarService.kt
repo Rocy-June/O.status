@@ -89,7 +89,6 @@ class StatusBarService : Service() {
             try { wm.updateViewLayout(v, lp) } catch (_: Exception) { }
         }
         updateAvoidance()
-        v.invalidate()
     }
 
     private val dndRx = object : BroadcastReceiver() {
@@ -206,9 +205,9 @@ class StatusBarService : Service() {
             val level=i?.getIntExtra(BatteryManager.EXTRA_LEVEL,0)?:0
             val scale=i?.getIntExtra(BatteryManager.EXTRA_SCALE,100)?:100
             val st=i?.getIntExtra(BatteryManager.EXTRA_STATUS,-1)?:-1
-            v.batteryPercent=if(scale>0)(level*100/scale).coerceIn(0,100) else 0
-            v.charging=st==BatteryManager.BATTERY_STATUS_CHARGING||st==BatteryManager.BATTERY_STATUS_FULL
-            v.invalidate()
+            val percent = if (scale > 0) (level * 100 / scale).coerceIn(0, 100) else 0
+            val charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL
+            v.setBattery(percent, charging)
         }
     }
 

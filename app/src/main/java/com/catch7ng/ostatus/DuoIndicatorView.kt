@@ -20,40 +20,47 @@ import kotlin.math.min
 
 class DuoIndicatorView(
     ctx: Context,
-    private var colorMode: String,
-    private var batteryPercentageEnabled: Boolean = false
+    colorMode: String,
+    batteryPercentageEnabled: Boolean = false
 ) : View(ctx) {
 
-    var batteryPercent = 0
-    var charging = false
-    private var powerSaveMode = false
-    private var wifiConnected = false
-    private var wifiLevel = 0
-    private var cellularLevel = 0
-    private var cellularNetworkLabel = ""
-    private var mobileDataConnected = false
-    private var airplaneMode = false
+    private val state = IndicatorState(
+        IndicatorInputs(colorMode, batteryPercentageEnabled, resources.configuration.isNightMode())
+    ) { invalidate() }
     private var trackedSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID
     private var networkDisplayTracker: NetworkDisplayTracker? = null
-    private var shizukuAutoBlack: Boolean? = null
 
-    fun setShizukuAutoBlack(value: Boolean?) {
-        if (shizukuAutoBlack == value) return
+    fun setBattery(percent: Int, isCharging: Boolean) = state.update {
+        batteryPercent = percent
+        charging = isCharging
+    }
+
+    fun setShizukuAutoBlack(value: Boolean?) = state.update {
         shizukuAutoBlack = value
-        invalidate()
     }
 
-    fun setBatteryPercentageEnabled(value: Boolean) {
-        if (batteryPercentageEnabled == value) return
+    fun setBatteryPercentageEnabled(value: Boolean) = state.update {
         batteryPercentageEnabled = value
-        invalidate()
     }
 
-    fun setColorMode(value: String) {
-        if (colorMode == value) return
-        colorMode = value
-        shizukuAutoBlack = null
-        invalidate()
+    fun setColorMode(value: String) = state.update {
+        if (colorMode != value) {
+            colorMode = value
+            shizukuAutoBlack = null
+        }
+    }
+
+    private fun Configuration.isNightMode() =
+        (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        state.update { nightMode = newConfig.isNightMode() }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        state.update { nightMode = resources.configuration.isNightMode() }
     }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -63,10 +70,11 @@ class DuoIndicatorView(
     private val handler = Handler(Looper.getMainLooper())
     private val poll = object : Runnable {
         override fun run() {
-            refreshWifi()
-            refreshCellular()
-            refreshSystemStates()
-            invalidate()
+            state.update {
+                refreshWifi()
+                refreshCellular()
+                refreshSystemStates()
+            }
             handler.postDelayed(this, 1200)
         }
     }
@@ -79,13 +87,7 @@ class DuoIndicatorView(
         trackedSubId = SubscriptionManager.INVALID_SUBSCRIPTION_ID
     }
 
-    private fun isBlackIndicator(): Boolean = when (colorMode) {
-        "black" -> true
-        "white" -> false
-        else -> shizukuAutoBlack ?: ((resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) != Configuration.UI_MODE_NIGHT_YES)
-    }
-
-    private fun refreshSystemStates() {
+    private fun IndicatorInputs.refreshSystemStates() {
         val pm = context.getSystemService(Context.POWER_SERVICE) as PowerManager
         powerSaveMode = pm.isPowerSaveMode
         airplaneMode = try {
@@ -93,7 +95,7 @@ class DuoIndicatorView(
         } catch (_: Exception) { false }
     }
 
-    private fun refreshWifi() {
+    private fun IndicatorInputs.refreshWifi() {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val caps = cm.getNetworkCapabilities(cm.activeNetwork)
         wifiConnected = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
@@ -107,7 +109,7 @@ class DuoIndicatorView(
         } else wifiLevel = 0
     }
 
-    private fun refreshCellular() {
+    private fun IndicatorInputs.refreshCellular() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED) {
             cellularLevel = 0
             cellularNetworkLabel = ""
@@ -121,7 +123,7 @@ class DuoIndicatorView(
                 networkDisplayTracker?.stop()
                 trackedSubId = defaultDataSubId
                 networkDisplayTracker = NetworkDisplayTracker(tm, context.mainExecutor) {
-                    handler.post { refreshCellular(); invalidate() }
+                    handler.post { state.update { refreshCellular() } }
                 }.also { it.start() }
             }
 
@@ -141,7 +143,8 @@ class DuoIndicatorView(
 
     override fun onDraw(c: Canvas) {
         super.onDraw(c)
-        val black = isBlackIndicator()
+        val appearance = state.appearance
+        val black = appearance.black
         val active = if (black) Color.BLACK else Color.WHITE
         val inactive = if (black) 0x38000000 else 0x55FFFFFF
 
@@ -152,25 +155,18 @@ class DuoIndicatorView(
         val cx = X(237f); val cy = Y(211f); val r = 163f * s
         val rect = RectF(cx-r, cy-r, cx+r, cy+r)
 
-        val batteryProgressColor = when {
-            batteryPercent >= 100 -> Color.rgb(52,199,89)
-            charging -> Color.rgb(52,199,89)
-            powerSaveMode -> Color.rgb(255,204,0)
-            batteryPercent <= 20 -> Color.rgb(255,59,48)
-            else -> active
-        }
-        val showBatteryPercentage = batteryPercentageEnabled || batteryPercent <= 20
+        val batteryPercent = appearance.batteryPercent
 
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 26f * s
         paint.strokeCap = Paint.Cap.ROUND
 
-        if (!showBatteryPercentage) {
+        if (!appearance.showPercentage) {
             val start = 151.5f
             val sweep = 237f
             paint.color = inactive
             c.drawArc(rect, start, sweep, false, paint)
-            paint.color = batteryProgressColor
+            paint.color = appearance.batteryColor
             c.drawArc(rect, start, sweep * (batteryPercent.coerceIn(0,100)/100f), false, paint)
         } else {
             // Percentage mode is derived from the ORIGINAL locked C-ring.
@@ -196,7 +192,7 @@ class DuoIndicatorView(
             // behind the number.
             val progressEnd = originalStart +
                 237f * (batteryPercent.coerceIn(0,100) / 100f)
-            paint.color = batteryProgressColor
+            paint.color = appearance.batteryColor
 
             val leftProgressEnd = minOf(progressEnd, leftTopEnd)
             if (leftProgressEnd > originalStart) {
@@ -220,22 +216,22 @@ class DuoIndicatorView(
 
         // Locked cellular-dot geometry.
         val dots = arrayOf(Pair(143f,342f), Pair(202f,372f), Pair(272f,372f), Pair(331f,342f))
-        val shownCellularLevel = if (airplaneMode) 0 else cellularLevel
         paint.style = Paint.Style.FILL
         dots.forEachIndexed { index, (dx,dy) ->
-            paint.color = if (index < shownCellularLevel) active else inactive
+            paint.color = if (index < appearance.litCellularDots) active else inactive
             c.drawCircle(X(dx), Y(dy), 18f*s, paint)
         }
 
-        if (wifiConnected) {
+        val center = appearance.center
+        if (center is CenterIcon.Wifi) {
             paint.style = Paint.Style.STROKE; paint.strokeWidth = 21f*s; paint.strokeCap = Paint.Cap.ROUND
             Path().also { path ->
                 path.moveTo(X(171f),Y(194f)); path.cubicTo(X(205f),Y(160f),X(269f),Y(160f),X(304f),Y(194f))
-                paint.color = if (wifiLevel >= 2) active else inactive; c.drawPath(path,paint)
+                paint.color = if (center.litArcs >= 2) active else inactive; c.drawPath(path,paint)
             }
             Path().also { path ->
                 path.moveTo(X(199f),Y(224f)); path.cubicTo(X(220f),Y(203f),X(256f),Y(203f),X(277f),Y(224f))
-                paint.color = if (wifiLevel >= 1) active else inactive; c.drawPath(path,paint)
+                paint.color = if (center.litArcs >= 1) active else inactive; c.drawPath(path,paint)
             }
             val terminal = Path().apply {
                 moveTo(X(237f),Y(238f)); cubicTo(X(223f),Y(238f),X(215f),Y(247f),X(215f),Y(255f))
@@ -243,13 +239,13 @@ class DuoIndicatorView(
                 cubicTo(X(249f),Y(273f),X(260f),Y(262f),X(260f),Y(255f)); cubicTo(X(260f),Y(247f),X(251f),Y(238f),X(237f),Y(238f)); close()
             }
             paint.style = Paint.Style.FILL; paint.color = active; c.drawPath(terminal,paint)
-        } else if (airplaneMode) {
+        } else if (center == CenterIcon.Airplane) {
             drawAirplane(c, s, active, ::X) { value -> Y(value - 18f) }
-        } else if (mobileDataConnected && cellularNetworkLabel.isNotEmpty()) {
+        } else if (center is CenterIcon.Mobile) {
             paint.style = Paint.Style.FILL; paint.color = active
             paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); paint.textAlign = Paint.Align.CENTER; paint.textSize = 128f*s
             val fm = paint.fontMetrics; val textY = Y(214f) - (fm.ascent + fm.descent)/2f
-            c.drawText(cellularNetworkLabel, X(237f), textY, paint)
+            c.drawText(center.label, X(237f), textY, paint)
         }
     }
 
