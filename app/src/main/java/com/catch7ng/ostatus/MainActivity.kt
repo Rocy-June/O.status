@@ -210,7 +210,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showLanguagePicker() {
-        val locales = listOf("en", "zh-Hans", "zh-Hant").map(Locale::forLanguageTag)
+        val locales = listOf("en", "zh-Hans", "zh-Hant", "ko").map(Locale::forLanguageTag)
         val choices = listOf(getString(R.string.system_default)) + locales.map { it.getDisplayName(it) }
         val current = AppCompatDelegate.getApplicationLocales()[0]
         val selected = if (current == null) 0 else locales.indexOfFirst {

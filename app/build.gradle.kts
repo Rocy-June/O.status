@@ -6,7 +6,7 @@ android {
  compileSdk=35
  defaultConfig {
   applicationId="com.catch7ng.ostatus"
-  resourceConfigurations += listOf("en", "b+zh+Hans", "b+zh+Hant")
+  resourceConfigurations += listOf("en", "b+zh+Hans", "b+zh+Hant", "ko")
   minSdk=29
   targetSdk=35
   versionCode = 43
