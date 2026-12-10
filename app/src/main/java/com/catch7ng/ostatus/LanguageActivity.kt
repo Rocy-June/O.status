@@ -20,7 +20,12 @@ import kotlin.math.ceil
 
 class LanguageActivity : SettingsPageActivity() {
     override val pageTitle = R.string.language
-    private val languages = listOf(null, Locale.ENGLISH, Locale.forLanguageTag("zh-Hans"), Locale.forLanguageTag("zh-Hant"), Locale.KOREAN)
+    private val languages = listOf(null) + listOf(
+        Locale.ENGLISH,
+        Locale.forLanguageTag("zh-Hans"),
+        Locale.forLanguageTag("zh-Hant"),
+        Locale.KOREAN
+    ).sortedBy { it.toLanguageTag().lowercase(Locale.ROOT) }
     private lateinit var choices: RadioGroup
 
     override fun addSettings(content: LinearLayout) {
