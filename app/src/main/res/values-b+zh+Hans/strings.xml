@@ -2,6 +2,7 @@
 <resources>
     <string name="section_appearance">外观</string>
     <string name="indicator_colour">指示器颜色</string>
+    <string name="indicator_colour_help">指示器颜色说明</string>
     <string name="battery_percentage">电量百分比</string>
     <string name="position_size">位置与大小</string>
     <string name="section_permissions">权限</string>

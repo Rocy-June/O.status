@@ -11,6 +11,7 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
@@ -105,7 +106,20 @@ class MainActivity : AppCompatActivity() {
 
         sectionTitle(content, getString(R.string.section_appearance))
         val appearance = card()
-        val colorRow = row(getString(R.string.indicator_colour))
+        val colorHelp = ImageButton(this).apply {
+            setImageResource(R.drawable.ic_circle_exclamation)
+            scaleType = ImageView.ScaleType.CENTER
+            setColorFilter(secondary)
+            setPadding(0, 0, 0, 0)
+            val ripple = TypedValue()
+            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
+            setBackgroundResource(ripple.resourceId)
+            contentDescription = getString(R.string.indicator_colour_help)
+            setOnClickListener {
+                IndicatorColourInfoDialog().show(supportFragmentManager, "indicator_colour_help")
+            }
+        }
+        val colorRow = row(getString(R.string.indicator_colour), colorHelp)
         colorValue = colourChoiceLabel(colorName())
         colorRow.addView(colorValue)
         colorRow.setOnClickListener { cycleIndicatorColour() }
@@ -188,10 +202,6 @@ class MainActivity : AppCompatActivity() {
         footerMain.addView(footerText("  ·  "))
         footerMain.addView(footerText(getString(R.string.copyright_notice)))
         footer.addView(footerMain)
-        footer.addView(footerText(getString(R.string.shizuku_explanation)).apply {
-            textSize = 10.5f
-            setPadding(0, dp(4), 0, 0)
-        })
         content.addView(footer)
 
         scroll.addView(content)
@@ -352,13 +362,28 @@ class MainActivity : AppCompatActivity() {
         clipToOutline = true
     }
 
-    private fun row(title: String): LinearLayout {
+    private fun row(title: String, titleAction: View? = null): LinearLayout {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(9), dp(14), dp(9)); minimumHeight = dp(54)
-            addView(TextView(this@MainActivity).apply {
+            val verticalPadding = dp(if (titleAction == null) 9 else 3)
+            setPadding(dp(16), verticalPadding, dp(14), verticalPadding); minimumHeight = dp(54)
+            val label = TextView(this@MainActivity).apply {
                 text = title; textSize = 16f; setTextColor(primary); gravity = Gravity.CENTER_VERTICAL
-            }, LinearLayout.LayoutParams(0, -1, 1f))
+            }
+            if (titleAction == null) {
+                addView(label, LinearLayout.LayoutParams(0, -1, 1f))
+            } else {
+                val inline = LinearLayout(this@MainActivity).apply {
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(label, LinearLayout.LayoutParams(-2, -2, 1f))
+                    addView(titleAction, LinearLayout.LayoutParams(dp(48), dp(48)))
+                }
+                // Wrap the icon against the title while reserving space for the trailing value.
+                val titleArea = FrameLayout(this@MainActivity).apply {
+                    addView(inline, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
+                }
+                addView(titleArea, LinearLayout.LayoutParams(0, -2, 1f))
+            }
         }
     }
 

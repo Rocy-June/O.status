@@ -8,6 +8,7 @@
     <string name="status_bar" translatable="false">O Status Bar</string>
     <string name="section_appearance">APPEARANCE</string>
     <string name="indicator_colour">Indicator Colour</string>
+    <string name="indicator_colour_help">About indicator colour</string>
     <string name="battery_percentage">Battery Percentage</string>
     <string name="position_size">Position &amp; Size</string>
     <string name="section_permissions">PERMISSIONS</string>
