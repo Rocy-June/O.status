@@ -1,11 +1,9 @@
 package com.catch7ng.ostatus
 
 import android.content.Intent
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -13,18 +11,11 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.*
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
-class PositionSizeActivity : AppCompatActivity() {
+class PositionSizeActivity : SettingsPageActivity() {
+    override val pageTitle = R.string.position_size
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
-    private val d by lazy { resources.displayMetrics.density }
-    private val dark get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    private val pageColor get() = if (dark) Color.BLACK else Color.rgb(242,242,247)
-    private val cardColor get() = if (dark) Color.rgb(28,28,30) else Color.WHITE
-    private val primary get() = if (dark) Color.WHITE else Color.BLACK
-    private val secondary get() = if (dark) Color.rgb(142,142,147) else Color.rgb(99,99,102)
-    private val separator get() = if (dark) Color.rgb(56,56,58) else Color.rgb(229,229,234)
     private val controlFill get() = if (dark) Color.rgb(58,58,60) else Color.rgb(229,229,234)
     private var sizeValue: TextView? = null
     private var hValue: TextView? = null
@@ -32,24 +23,7 @@ class PositionSizeActivity : AppCompatActivity() {
     private var leftButton: TextView? = null
     private var rightButton: TextView? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        window.statusBarColor=pageColor; window.navigationBarColor=pageColor
-        if(!dark) window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-        buildUi()
-    }
-
-    private fun buildUi() {
-        val scroll=ScrollView(this).apply{setBackgroundColor(pageColor)}
-        val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(20),dp(38),dp(20),dp(28))}
-        content.addView(BackChevronView(this).apply {
-            setOnClickListener { finish() }
-        }, LinearLayout.LayoutParams(dp(44), dp(44)).apply {
-            marginStart = -dp(12)
-            bottomMargin = dp(2)
-        })
-        content.addView(TextView(this).apply{text=getString(R.string.position_size);textSize=34f;setTextColor(primary);typeface=Typeface.create("sans-serif",Typeface.BOLD);setPadding(dp(2),0,0,dp(14))})
-
+    override fun addSettings(content: LinearLayout) {
         content.addView(TextView(this).apply{text=getString(R.string.section_position);textSize=13f;setTextColor(secondary);setPadding(dp(16),dp(2),0,dp(7))})
         content.addView(positionSelector(), LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(18)})
 
@@ -59,8 +33,7 @@ class PositionSizeActivity : AppCompatActivity() {
         val r3=controlRow(getString(R.string.vertical), "duo_v_offset_v2", 0, { adjust("duo_v_offset_v2",-1) }, { adjust("duo_v_offset_v2",1) }); vValue=r3.second; card.addView(r3.first)
         content.addView(card)
         content.addView(Button(this).apply{text=getString(R.string.reset_to_default);textSize=16f;isAllCaps=false;stateListAnimator=null;elevation=0f;translationZ=0f;setTextColor(primary);background=GradientDrawable().apply{setColor(cardColor);cornerRadius=dp(14).toFloat()};setOnClickListener{prefs.edit().putString("duo_side","right").putInt("duo_scale_v3_pct",100).putInt("duo_h_offset",0).putInt("duo_v_offset_v2",0).apply(); refresh(); applyNow()};layoutParams=LinearLayout.LayoutParams(-1,dp(54)).apply{topMargin=dp(20)}})
-        scroll.addView(content);GeistTypography.apply(scroll)
-        setContentView(scroll);refresh()
+        refresh()
     }
 
     private fun positionSelector(): View {
@@ -140,5 +113,4 @@ class PositionSizeActivity : AppCompatActivity() {
     private fun signed(v:Int)=String.format(resources.configuration.locales[0], if (v > 0) "%+d" else "%d", v)
     private fun applyNow(){if(prefs.getBoolean("duo_enabled",true)&&Settings.canDrawOverlays(this)){ContextCompat.startForegroundService(this,Intent(this,StatusBarService::class.java))}}
     private fun sep()=View(this).apply{setBackgroundColor(separator);layoutParams=LinearLayout.LayoutParams(-1,1).apply{marginStart=dp(16)}}
-    private fun dp(v:Int)=(v*d+0.5f).toInt()
 }

@@ -15,14 +15,10 @@ import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import androidx.core.os.LocaleListCompat
 import rikka.shizuku.Shizuku
-import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
@@ -162,7 +158,7 @@ class MainActivity : AppCompatActivity() {
         options.addView(separatorView())
         val languageRow = row(getString(R.string.language))
         languageRow.addView(ForwardChevronView(this), LinearLayout.LayoutParams(dp(18), dp(32)))
-        languageRow.setOnClickListener { showLanguagePicker() }
+        languageRow.setOnClickListener { startActivity(Intent(this, LanguageActivity::class.java)) }
         options.addView(languageRow)
         content.addView(options)
 
@@ -207,27 +203,6 @@ class MainActivity : AppCompatActivity() {
         GeistTypography.apply(scroll)
         setContentView(scroll)
         refreshPermissionStates()
-    }
-
-    private fun showLanguagePicker() {
-        val locales = listOf("en", "zh-Hans", "zh-Hant", "ko").map(Locale::forLanguageTag)
-        val choices = listOf(getString(R.string.system_default)) + locales.map { it.getDisplayName(it) }
-        val current = AppCompatDelegate.getApplicationLocales()[0]
-        val selected = if (current == null) 0 else locales.indexOfFirst {
-            LocaleListCompat.matchesLanguageAndScript(it, current)
-        } + 1
-        AlertDialog.Builder(this)
-            .setTitle(R.string.language)
-            .setSingleChoiceItems(choices.toTypedArray(), selected) { dialog, index ->
-                dialog.dismiss()
-                val requested = if (index == 0) {
-                    LocaleListCompat.getEmptyLocaleList()
-                } else {
-                    LocaleListCompat.create(locales[index - 1])
-                }
-                AppCompatDelegate.setApplicationLocales(requested)
-            }
-            .show()
     }
 
     private fun cycleIndicatorColour() {

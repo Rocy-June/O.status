@@ -4,8 +4,8 @@
     <string name="shizuku" translatable="false">Shizuku</string>
     <string name="github" translatable="false">GitHub</string>
     <string name="copyright_notice" translatable="false">© 2026 CATCH7NG.L</string>
-    <string name="section_status_bar">O STATUS BAR</string>
-    <string name="status_bar">O Status Bar</string>
+    <string name="section_status_bar" translatable="false">O STATUS BAR</string>
+    <string name="status_bar" translatable="false">O Status Bar</string>
     <string name="section_appearance">APPEARANCE</string>
     <string name="indicator_colour">Indicator Colour</string>
     <string name="battery_percentage">Battery Percentage</string>

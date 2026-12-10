@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="section_status_bar">O 状态栏</string>
-    <string name="status_bar">O 状态栏</string>
     <string name="section_appearance">外观</string>
     <string name="indicator_colour">指示器颜色</string>
     <string name="battery_percentage">电量百分比</string>

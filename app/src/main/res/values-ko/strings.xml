@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="section_status_bar">O 상태 표시줄</string>
-    <string name="status_bar">O 상태 표시줄</string>
     <string name="section_appearance">화면 설정</string>
     <string name="indicator_colour">표시기 색상</string>
     <string name="battery_percentage">배터리 잔량 백분율</string>
