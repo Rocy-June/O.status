@@ -19,6 +19,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
 
 abstract class SettingsPageActivity : AppCompatActivity() {
@@ -26,6 +27,7 @@ abstract class SettingsPageActivity : AppCompatActivity() {
     protected abstract fun addSettings(content: LinearLayout)
     protected open val showBackButton = true
     private lateinit var page: SettingsPageLayout
+    private var displayedLocales = ""
 
     internal val dark get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     internal val cardColor get() = if (dark) Color.rgb(28, 28, 30) else Color.WHITE
@@ -147,6 +149,7 @@ abstract class SettingsPageActivity : AppCompatActivity() {
     }
 
     private fun renderPage() {
+        displayedLocales = resources.configuration.locales.toLanguageTags()
         page.layoutDirection = resources.configuration.layoutDirection
         page.setTitle(getText(pageTitle))
         page.body.removeAllViews()
@@ -157,6 +160,18 @@ abstract class SettingsPageActivity : AppCompatActivity() {
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (::page.isInitialized) page.updateHeaderHeight()
+        updateLocale()
+    }
+
+    override fun onLocalesChanged(locales: LocaleListCompat) {
+        super.onLocalesChanged(locales)
+        updateLocale()
+    }
+
+    private fun updateLocale() {
+        if (::page.isInitialized && displayedLocales != resources.configuration.locales.toLanguageTags()) {
+            refreshPage()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

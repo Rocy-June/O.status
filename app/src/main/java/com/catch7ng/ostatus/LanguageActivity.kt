@@ -38,16 +38,23 @@ class LanguageActivity : SettingsPageActivity() {
                 }
                 setOnClickListener {
                     val requested = if (locale == null) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.create(locale)
-                    AppCompatDelegate.setApplicationLocales(requested)
+                    if (requested != AppCompatDelegate.getApplicationLocales()) {
+                        AppCompatDelegate.setApplicationLocales(requested)
+                    }
                 }
             }
             choices.addView(row, RadioGroup.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
         }
         content.addView(choices)
+        updateCheckedLanguage()
     }
 
     override fun onResume() {
         super.onResume()
+        updateCheckedLanguage()
+    }
+
+    private fun updateCheckedLanguage() {
         val current = AppCompatDelegate.getApplicationLocales()[0]
         val index = languages.indexOfFirst { locale ->
             if (locale == null || current == null) locale == current
