@@ -2,19 +2,15 @@ package com.catch7ng.ostatus
 
 import android.Manifest
 import android.app.NotificationManager
-import android.animation.ValueAnimator
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.*
-import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
-import android.view.animation.DecelerateInterpolator
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
@@ -39,10 +35,12 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
+        AutoColour.reading.observe(this) { refreshAppearanceSummary() }
     }
 
     override fun onResume() {
         super.onResume()
+        refreshAppearanceSummary()
         refreshPermissionStates()
         ensureOverlayStartedIfEnabled()
     }
@@ -79,69 +77,29 @@ class MainActivity : AppCompatActivity() {
         sectionTitle(content, getString(R.string.section_status_bar))
         val mainCard = card()
         val onRow = row(getString(R.string.status_bar))
-        val enabledSwitch = OStatusSwitch(this).apply {
-            contentDescription = getString(R.string.status_bar)
-            isOn = prefs.getBoolean("duo_enabled", true)
-            onToggleRequested = { requested ->
-                if (requested && !Settings.canDrawOverlays(this@MainActivity)) {
-                    startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-                    false
-                } else {
-                    prefs.edit().putBoolean("duo_enabled", requested).apply()
-                    BootPrefs.setEnabled(this@MainActivity, requested)
-                    if (requested) ContextCompat.startForegroundService(this@MainActivity, Intent(this@MainActivity, StatusBarService::class.java))
-                    else stopService(Intent(this@MainActivity, StatusBarService::class.java))
-                    true
-                }
+        onRow.addToggle(prefs.getBoolean("duo_enabled", true)) { requested ->
+            if (requested && !Settings.canDrawOverlays(this@MainActivity)) {
+                startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                false
+            } else {
+                prefs.edit().putBoolean("duo_enabled", requested).apply()
+                BootPrefs.setEnabled(this@MainActivity, requested)
+                refreshAppearanceSummary()
+                if (requested) ContextCompat.startForegroundService(this@MainActivity, Intent(this@MainActivity, StatusBarService::class.java))
+                else stopService(Intent(this@MainActivity, StatusBarService::class.java))
+                true
             }
         }
-        onRow.addView(enabledSwitch, LinearLayout.LayoutParams(dp(51), dp(31)))
-        onRow.setOnClickListener { enabledSwitch.requestToggle() }
         mainCard.addView(onRow)
         content.addView(mainCard)
 
         sectionTitle(content, getString(R.string.section_appearance))
         val appearance = card()
-        val colorHelp = ImageButton(this).apply {
-            setImageResource(R.drawable.ic_circle_exclamation)
-            scaleType = ImageView.ScaleType.CENTER
-            setColorFilter(secondary)
-            setPadding(0, 0, 0, 0)
-            val ripple = TypedValue()
-            theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
-            setBackgroundResource(ripple.resourceId)
-            contentDescription = getString(R.string.indicator_colour_help)
-            setOnClickListener {
-                IndicatorColourInfoDialog().show(supportFragmentManager, "indicator_colour_help")
-            }
-        }
-        val colorRow = row(getString(R.string.indicator_colour), colorHelp)
-        colorValue = colourChoiceLabel(colorName())
-        colorRow.addView(colorValue)
-        colorRow.setOnClickListener { cycleIndicatorColour() }
-        appearance.addView(colorRow)
-        appearance.addView(separatorView())
-        val batteryPercentageRow = row(getString(R.string.battery_percentage))
-        val batteryPercentageSwitch = OStatusSwitch(this).apply {
-            contentDescription = getString(R.string.battery_percentage)
-            isOn = prefs.getBoolean("battery_percentage", false)
-            onToggleRequested = { requested ->
-                prefs.edit().putBoolean("battery_percentage", requested).apply()
-                BootPrefs.setBatteryPercentage(this@MainActivity, requested)
-                if (prefs.getBoolean("duo_enabled", true) && Settings.canDrawOverlays(this@MainActivity)) {
-                    ContextCompat.startForegroundService(this@MainActivity, Intent(this@MainActivity, StatusBarService::class.java))
-                }
-                true
-            }
-        }
-        batteryPercentageRow.addView(batteryPercentageSwitch, LinearLayout.LayoutParams(dp(51), dp(31)))
-        batteryPercentageRow.setOnClickListener { batteryPercentageSwitch.requestToggle() }
-        appearance.addView(batteryPercentageRow)
-        appearance.addView(separatorView())
-        val positionRow = row(getString(R.string.position_size))
-        positionRow.addView(ForwardChevronView(this), LinearLayout.LayoutParams(dp(18), dp(32)))
-        positionRow.setOnClickListener { startActivity(Intent(this, PositionSizeActivity::class.java)) }
-        appearance.addView(positionRow)
+        colorValue = valueLabel("").apply { setPadding(0, 0, 0, 0); textSize = 13f }
+        val appearanceRow = row(getString(R.string.indicator_appearance), colorValue)
+        appearanceRow.addView(ForwardChevronView(this), LinearLayout.LayoutParams(dp(18), dp(32)))
+        appearanceRow.setOnClickListener { startActivity(Intent(this, AppearanceActivity::class.java)) }
+        appearance.addView(appearanceRow)
         content.addView(appearance)
 
         sectionTitle(content, getString(R.string.section_permissions))
@@ -211,20 +169,8 @@ class MainActivity : AppCompatActivity() {
         refreshPermissionStates()
     }
 
-    private fun cycleIndicatorColour() {
-        val current = prefs.getString("color_mode", "auto") ?: "auto"
-        val next = when (current) {
-            "auto" -> "black"
-            "black" -> "white"
-            else -> "auto"
-        }
-        prefs.edit().putString("color_mode", next).apply()
-        colorValue?.text = colorName()
-        if (prefs.getBoolean("duo_enabled", true) && Settings.canDrawOverlays(this)) {
-            // Ask the existing service to refresh its colour lifecycle in-place.
-            // Avoid stop/start races when switching Black/White back to Auto.
-            ContextCompat.startForegroundService(this, Intent(this, StatusBarService::class.java))
-        }
+    private fun refreshAppearanceSummary() {
+        colorValue?.text = AppearanceSettings.load(this).summary(this, AutoColour.reading.value)
     }
 
     private fun refreshPermissionStates() {
@@ -256,94 +202,10 @@ class MainActivity : AppCompatActivity() {
         v.setTextColor(if (granted) secondary else primary)
     }
 
-    private inner class OStatusSwitch(context: android.content.Context) : View(context) {
-        var isOn: Boolean = false
-            set(value) {
-                field = value
-                progress = if (value) 1f else 0f
-                invalidate()
-            }
-
-        var onToggleRequested: ((Boolean) -> Boolean)? = null
-        private var progress = 0f
-        private var animator: ValueAnimator? = null
-        private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-
-        init {
-            isClickable = true
-            isFocusable = true
-            setOnClickListener { requestToggle() }
-        }
-
-        fun requestToggle() {
-            val requested = !isOn
-            val accepted = onToggleRequested?.invoke(requested) ?: true
-            if (accepted) setOnAnimated(requested)
-        }
-
-        private fun setOnAnimated(value: Boolean) {
-            if (isOn == value) return
-            val start = progress
-            isOn = value
-            progress = start
-            val target = if (value) 1f else 0f
-            animator?.cancel()
-            animator = ValueAnimator.ofFloat(start, target).apply {
-                duration = 180L
-                interpolator = DecelerateInterpolator()
-                addUpdateListener {
-                    progress = it.animatedValue as Float
-                    invalidate()
-                }
-                start()
-            }
-        }
-
-        override fun onDraw(canvas: Canvas) {
-            super.onDraw(canvas)
-            val w = width.toFloat()
-            val h = height.toFloat()
-            if (w <= 0f || h <= 0f) return
-
-            // Monochrome O.status switch: neutral OFF, black/white ON depending theme.
-            val offTrack = if (dark) Color.rgb(58,58,60) else Color.rgb(229,229,234)
-            val onTrack = if (dark) Color.WHITE else Color.BLACK
-            paint.color = blend(offTrack, onTrack, progress)
-            canvas.drawRoundRect(0f, 0f, w, h, h / 2f, h / 2f, paint)
-
-            val pad = dp(2).toFloat()
-            val radius = (h - pad * 2f) / 2f
-            val leftCx = pad + radius
-            val rightCx = w - pad - radius
-            val cx = leftCx + (rightCx - leftCx) * progress
-
-            paint.color = if (dark && progress > .5f) Color.BLACK else Color.WHITE
-            paint.setShadowLayer(dp(1).toFloat(), 0f, dp(1).toFloat(), 0x33000000)
-            setLayerType(LAYER_TYPE_SOFTWARE, paint)
-            canvas.drawCircle(cx, h / 2f, radius, paint)
-            paint.clearShadowLayer()
-        }
-
-        private fun blend(a: Int, b: Int, t: Float): Int {
-            val clamped = t.coerceIn(0f, 1f)
-            return Color.rgb(
-                (Color.red(a) + (Color.red(b) - Color.red(a)) * clamped).toInt(),
-                (Color.green(a) + (Color.green(b) - Color.green(a)) * clamped).toInt(),
-                (Color.blue(a) + (Color.blue(b) - Color.blue(a)) * clamped).toInt()
-            )
-        }
-    }
-
     private fun displayVersion(): String {
         val raw = packageManager.getPackageInfo(packageName, 0).versionName ?: "2.0.0"
         return raw
     }
-
-    private fun colorName() = getString(when (prefs.getString("color_mode", "auto")) {
-        "black" -> R.string.colour_black
-        "white" -> R.string.colour_white
-        else -> R.string.colour_auto
-    })
 
     private fun sectionTitle(parent: LinearLayout, title: String) {
         parent.addView(TextView(this).apply {
@@ -352,36 +214,9 @@ class MainActivity : AppCompatActivity() {
         })
     }
 
-    private fun card(radius: Float = 14f) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = GradientDrawable().apply { setColor(cardColor); cornerRadius = dp(radius.toInt()).toFloat() }
-        clipToOutline = true
-    }
+    private fun card() = SettingsCard(this, cardColor)
 
-    private fun row(title: String, titleAction: View? = null): LinearLayout {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            val verticalPadding = dp(if (titleAction == null) 9 else 3)
-            setPadding(dp(16), verticalPadding, dp(14), verticalPadding); minimumHeight = dp(54)
-            val label = TextView(this@MainActivity).apply {
-                text = title; textSize = 16f; setTextColor(primary); gravity = Gravity.CENTER_VERTICAL
-            }
-            if (titleAction == null) {
-                addView(label, LinearLayout.LayoutParams(0, -1, 1f))
-            } else {
-                val inline = LinearLayout(this@MainActivity).apply {
-                    gravity = Gravity.CENTER_VERTICAL
-                    addView(label, LinearLayout.LayoutParams(-2, -2, 1f))
-                    addView(titleAction, LinearLayout.LayoutParams(dp(48), dp(48)))
-                }
-                // Wrap the icon against the title while reserving space for the trailing value.
-                val titleArea = FrameLayout(this@MainActivity).apply {
-                    addView(inline, FrameLayout.LayoutParams(-2, -2, Gravity.START or Gravity.CENTER_VERTICAL))
-                }
-                addView(titleArea, LinearLayout.LayoutParams(0, -2, 1f))
-            }
-        }
-    }
+    private fun row(title: String, subtitle: TextView? = null) = SettingsRow(this, title, primary, subtitle)
 
     private fun permissionRow(title: String, click: () -> Unit): Pair<LinearLayout, TextView> {
         val r = row(title)
@@ -393,20 +228,6 @@ class MainActivity : AppCompatActivity() {
     private fun valueLabel(value: String) = TextView(this).apply {
         text = value; textSize = 15f; setTextColor(secondary); gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(10), 0, 0, 0)
-    }
-
-    private fun colourChoiceLabel(value: String) = TextView(this).apply {
-        text = value
-        textSize = 14f
-        setTextColor(Color.WHITE)
-        gravity = Gravity.CENTER
-        setPadding(dp(12), 0, dp(12), 0)
-        minWidth = dp(64)
-        minimumHeight = dp(32)
-        background = GradientDrawable().apply {
-            setColor(if (dark) Color.rgb(58,58,60) else Color.rgb(44,44,46))
-            cornerRadius = dp(9).toFloat()
-        }
     }
 
     private fun separatorView() = View(this).apply {

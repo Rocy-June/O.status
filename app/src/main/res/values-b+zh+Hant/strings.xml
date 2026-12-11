@@ -2,7 +2,7 @@
 <resources>
     <string name="section_appearance">外觀</string>
     <string name="indicator_colour">指示器顏色</string>
-    <string name="indicator_colour_help">指示器顏色說明</string>
+    <string name="indicator_colour_help">關於自動深淺主題</string>
     <string name="battery_percentage">電量百分比</string>
     <string name="position_size">位置與大小</string>
     <string name="section_permissions">權限</string>
@@ -14,7 +14,7 @@
     <string name="language">語言</string>
     <string name="system_default">跟隨系統</string>
     <string name="version_label">版本 %1$s</string>
-    <string name="shizuku_explanation">自動偵測狀態列顏色需要第三方應用程式 Shizuku。</string>
+    <string name="shizuku_explanation">自動深淺主題透過 Shizuku 跟隨目前應用程式的狀態列配色。暫時無法讀取時，指示器使用基礎樣式。</string>
     <string name="colour_black">黑色</string>
     <string name="colour_white">白色</string>
     <string name="colour_auto">自動</string>
@@ -55,4 +55,27 @@
     <string name="upload">上傳</string>
     <string name="notification_channel_overlay">O.status 懸浮圖層</string>
     <string name="notification_active">執行中</string>
+    <string name="indicator_appearance">指示器外觀</string>
+    <string name="auto_theme">自動深淺主題</string>
+    <string name="appearance_preview">效果預覽</string>
+    <string name="base_style">基礎樣式</string>
+    <string name="base_hint">關閉自動或暫時無法讀取狀態列配色時使用。</string>
+    <string name="colour_grey">灰色</string>
+    <string name="colour_custom">自訂</string>
+    <string name="using_base">使用基礎樣式 · %1$s</string>
+    <string name="following_colour">跟隨狀態列 · %1$s</string>
+    <string name="primary_colour">主色</string>
+    <string name="battery_arc">電量弧線</string>
+    <string name="battery_number">電量數字</string>
+    <string name="battery_track">電量底軌</string>
+    <string name="cellular_dots">行動訊號點</string>
+    <string name="mobile_text">行動網路文字</string>
+    <string name="flight_mode">飛航模式</string>
+    <string name="airplane_icon">飛航模式圖示</string>
+    <string name="display_layout">顯示與配置</string>
+    <string name="inherit_colour">繼承主色</string>
+    <string name="invalid_colour">請輸入 6 或 8 位十六進位色碼，例如 #808080。</string>
+    <string name="checkerboard">棋盤格</string>
+    <string name="enlarge_preview">放大預覽 · %1$s</string>
+    <string name="overlay_inactive">指示器未啟用</string>
 </resources>

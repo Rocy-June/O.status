@@ -20,12 +20,16 @@ class PositionSizeActivity : SettingsPageActivity() {
     private var sizeValue: TextView? = null
     private var hValue: TextView? = null
     private var vValue: TextView? = null
-    private var leftButton: TextView? = null
-    private var rightButton: TextView? = null
+    private lateinit var positionSegments: Segments<String>
 
     override fun addSettings(content: LinearLayout) {
         content.addView(TextView(this).apply{text=getString(R.string.section_position);textSize=13f;setTextColor(secondary);setPadding(dp(16),dp(2),0,dp(7))})
-        content.addView(positionSelector(), LinearLayout.LayoutParams(-1,dp(48)).apply{bottomMargin=dp(18)})
+        positionSegments = Segments(listOf("left", "right"), selectedSide(),
+            { getString(if (it == "left") R.string.left else R.string.right) }) { side ->
+            prefs.edit().putString("duo_side", side).apply()
+            applyNow()
+        }
+        content.addView(positionSegments, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
 
         val card=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=GradientDrawable().apply{setColor(cardColor);cornerRadius=dp(14).toFloat()};clipToOutline=true}
         val r1=controlRow(getString(R.string.size), "duo_scale_v3_pct", 100, { adjustSize(-5) }, { adjustSize(5) }); sizeValue=r1.second; card.addView(r1.first); card.addView(sep())
@@ -36,27 +40,7 @@ class PositionSizeActivity : SettingsPageActivity() {
         refresh()
     }
 
-    private fun positionSelector(): View {
-        val outer=LinearLayout(this).apply {
-            orientation=LinearLayout.HORIZONTAL; gravity=Gravity.CENTER
-            setPadding(dp(3),dp(3),dp(3),dp(3))
-            background=GradientDrawable().apply { setColor(if(dark) Color.rgb(44,44,46) else Color.rgb(229,229,234)); cornerRadius=dp(12).toFloat() }
-        }
-        fun segment(label:String, side:String)=TextView(this).apply {
-            text=label; textSize=15f; gravity=Gravity.CENTER; typeface=Typeface.create("sans-serif-medium",Typeface.NORMAL)
-            setOnClickListener { if (prefs.getString("duo_side","right") != side) { prefs.edit().putString("duo_side",side).apply(); refresh(); applyNow() } }
-        }
-        leftButton=segment(getString(R.string.left),"left"); rightButton=segment(getString(R.string.right),"right")
-        outer.addView(leftButton,LinearLayout.LayoutParams(0,-1,1f))
-        outer.addView(rightButton,LinearLayout.LayoutParams(0,-1,1f))
-        return outer
-    }
-
-    private fun updateSelector() {
-        val side=prefs.getString("duo_side","right") ?: "right"
-        fun style(v:TextView?, selected:Boolean) { v ?: return; v.setTextColor(if(selected) primary else secondary); v.background=if(selected) GradientDrawable().apply { setColor(cardColor); cornerRadius=dp(9).toFloat() } else null }
-        style(leftButton,side=="left"); style(rightButton,side!="left")
-    }
+    private fun selectedSide() = if (prefs.getString("duo_side", "right") == "left") "left" else "right"
 
     private fun controlRow(title:String, key:String, defaultValue:Int, minus:()->Unit, plus:()->Unit):Pair<LinearLayout,TextView>{
         val row=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;gravity=Gravity.CENTER_VERTICAL;setPadding(dp(16),dp(8),dp(12),dp(8));minimumHeight=dp(62)}
@@ -108,7 +92,7 @@ class PositionSizeActivity : SettingsPageActivity() {
         sizeValue?.text = percent.format(prefs.getInt("duo_scale_v3_pct", 100) / 100.0)
         hValue?.text = signed(prefs.getInt("duo_h_offset", 0))
         vValue?.text = signed(prefs.getInt("duo_v_offset_v2", 0))
-        updateSelector()
+        positionSegments.selection = selectedSide()
     }
     private fun signed(v:Int)=String.format(resources.configuration.locales[0], if (v > 0) "%+d" else "%d", v)
     private fun applyNow(){if(prefs.getBoolean("duo_enabled",true)&&Settings.canDrawOverlays(this)){ContextCompat.startForegroundService(this,Intent(this,StatusBarService::class.java))}}

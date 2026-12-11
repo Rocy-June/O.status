@@ -211,33 +211,24 @@ class StatusBarService : Service() {
         }
     }
 
-    private fun resolvedColorMode(): String {
-        val pref = getSharedPreferences("settings", MODE_PRIVATE)
-        val mode = pref.getString("color_mode", null)
-        return when {
-            mode != null -> mode
-            pref.contains("black5") -> if (pref.getBoolean("black5", false)) "black" else "white"
-            else -> "auto"
-        }
+    private val appearanceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == null || key.startsWith("indicator_") || key == "battery_percentage") refreshAppearance()
     }
 
-    private fun refreshColorMode() {
+    private fun refreshAppearance() {
         if (!::v.isInitialized) return
-        val resolvedMode = resolvedColorMode()
-        v.setColorMode(resolvedMode)
-
-        if (resolvedMode == "auto") {
-            if (shizukuAppearanceManager == null) {
-                shizukuAppearanceManager = ShizukuAppearanceManager(this) { black ->
-                    Handler(Looper.getMainLooper()).post {
-                        if (::v.isInitialized) v.setShizukuAutoBlack(black)
-                    }
-                }.also { it.start() }
-            }
-        } else {
+        val settings = AppearanceSettings.load(this)
+        v.setAppearanceSettings(settings)
+        v.setBatteryPercentageEnabled(getSharedPreferences("settings", MODE_PRIVATE).getBoolean("battery_percentage", false))
+        if (settings.automatic && shizukuAppearanceManager == null) {
+            shizukuAppearanceManager = ShizukuAppearanceManager(this) { black ->
+                v.setShizukuAutoBlack(black)
+                AutoColour.publish(black)
+            }.also { it.start() }
+        } else if (!settings.automatic) {
             shizukuAppearanceManager?.stop()
             shizukuAppearanceManager = null
-            v.setShizukuAutoBlack(null)
+            AutoColour.publish(null)
         }
     }
 
@@ -274,10 +265,8 @@ class StatusBarService : Service() {
             }
         }
 
-        val baseScale = .62f + pref.getInt("size5", 24) / 200f
-        val scale = baseScale * 1.56f * (pref.getInt("duo_scale_v3_pct", 100) / 100f)
-        lp.width = (36 * density * scale).toInt()
-        lp.height = (36 * density * scale).toInt()
+        lp.width = indicatorSizePx(pref, density)
+        lp.height = lp.width
         clampUserPosition(density)
         applyTemporaryPosition()
         try { wm.updateViewLayout(v, lp) } catch (_: Exception) {}
@@ -293,17 +282,16 @@ class StatusBarService : Service() {
         updateForegroundNotification()
 
         val d=resources.displayMetrics.density
-        val baseScale=.62f+pref.getInt("size5",24)/200f
-        val scale=baseScale * 1.56f * (pref.getInt("duo_scale_v3_pct",100)/100f)
-        val resolvedMode = resolvedColorMode()
-        v=DuoIndicatorView(this, resolvedMode, pref.getBoolean("battery_percentage", BootPrefs.batteryPercentage(this)))
-        refreshColorMode()
+        val size = indicatorSizePx(pref, d)
+        v = DuoIndicatorView(this, AppearanceSettings.load(this), pref.getBoolean("battery_percentage", false))
+        pref.registerOnSharedPreferenceChangeListener(appearanceListener)
+        refreshAppearance()
         wm=getSystemService(WINDOW_SERVICE) as WindowManager
         baseMarginPx=((pref.getInt("margin5",7) + pref.getInt("duo_h_offset",0))*d).toInt()
         isLeftSide = pref.getString("duo_side","right") == "left"
         dndShiftPx=(30*d).toInt()
         lp=WindowManager.LayoutParams(
-            (36*d*scale).toInt(), (36*d*scale).toInt(), WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
             PixelFormat.TRANSLUCENT
@@ -355,12 +343,8 @@ class StatusBarService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        refreshColorMode()
-        if (::v.isInitialized) {
-            updateForegroundNotification()
-            val pref = getSharedPreferences("settings", MODE_PRIVATE)
-            v.setBatteryPercentageEnabled(pref.getBoolean("battery_percentage", BootPrefs.batteryPercentage(this)))
-        }
+        refreshAppearance()
+        if (::v.isInitialized) updateForegroundNotification()
         refreshLayoutFromPrefs()
         ensureOverlayAttached()
         return START_STICKY
@@ -378,6 +362,8 @@ class StatusBarService : Service() {
         super.onTaskRemoved(rootIntent)
     }
     override fun onDestroy() {
+        getSharedPreferences("settings", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(appearanceListener)
+        AutoColour.publish(null)
         try{unregisterReceiver(batteryRx)}catch(_:Exception){}
         unregisterDndReceiverIfNeeded()
         pixelShiftHandler.removeCallbacks(pixelShiftRunnable)

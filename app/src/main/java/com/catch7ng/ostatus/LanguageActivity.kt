@@ -1,17 +1,14 @@
 package com.catch7ng.ostatus
 
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.drawable.Drawable
-import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.RadioButton
 import android.widget.RadioGroup
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
@@ -29,29 +26,9 @@ class LanguageActivity : SettingsPageActivity() {
     private lateinit var choices: RadioGroup
 
     override fun addSettings(content: LinearLayout) {
-        choices = RadioGroup(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = GradientDrawable().apply {
-                setColor(cardColor)
-                cornerRadius = dp(14).toFloat()
-            }
-            clipToOutline = true
-            setPadding(dp(12), 0, dp(12), 0)
-            dividerDrawable = GradientDrawable().apply {
-                setColor(separator)
-                setSize(1, 1)
-            }
-            showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
-        }
+        choices = choiceGroup()
         for (locale in languages) {
-            val row = RadioButton(this).apply {
-                id = View.generateViewId()
-                text = locale?.getDisplayName(locale) ?: getString(R.string.system_default)
-                textSize = 16f
-                setTextColor(primary)
-                buttonTintList = ColorStateList.valueOf(primary)
-                minHeight = dp(54)
-                setPaddingRelative(dp(8), dp(8), dp(8), dp(8))
+            val row = choiceRow(locale?.getDisplayName(locale) ?: getString(R.string.system_default)).apply {
                 if (locale != null) {
                     val code = locale.toLanguageTag()
                     val codeLabel = LanguageCodeDrawable(context, code, secondary)

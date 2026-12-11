@@ -1,9 +1,15 @@
 package com.catch7ng.ostatus
 
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -21,6 +27,79 @@ abstract class SettingsPageActivity : AppCompatActivity() {
     protected val separator get() = if (dark) Color.rgb(56, 56, 58) else Color.rgb(229, 229, 234)
 
     protected fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    protected fun choiceGroup() = RadioGroup(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = GradientDrawable().apply { setColor(cardColor); cornerRadius = dp(14).toFloat() }
+        clipToOutline = true
+        setPadding(dp(12), 0, dp(12), 0)
+        dividerDrawable = GradientDrawable().apply { setColor(separator); setSize(1, 1) }
+        showDividers = LinearLayout.SHOW_DIVIDER_MIDDLE
+    }
+
+    protected fun choiceRow(label: String) = RadioButton(this).apply {
+        id = View.generateViewId()
+        text = label
+        textSize = 16f
+        setTextColor(primary)
+        buttonTintList = ColorStateList.valueOf(primary)
+        minHeight = dp(54)
+        setPaddingRelative(dp(8), dp(8), dp(8), dp(8))
+    }
+
+    protected inner class Segments<T>(
+        private val options: List<T>,
+        initial: T,
+        label: (T) -> String,
+        onSelect: (T) -> Unit
+    ) : LinearLayout(this@SettingsPageActivity) {
+        var selection = initial
+            set(value) {
+                field = value
+                updateSelection()
+            }
+
+        init {
+            orientation = HORIZONTAL
+            gravity = Gravity.CENTER
+            minimumHeight = dp(48)
+            setPadding(dp(3), dp(3), dp(3), dp(3))
+            background = GradientDrawable().apply {
+                setColor(if (dark) Color.rgb(44, 44, 46) else Color.rgb(229, 229, 234))
+                cornerRadius = dp(12).toFloat()
+            }
+            for (option in options) {
+                val button = TextView(context).apply {
+                    text = label(option)
+                    textSize = 15f
+                    gravity = Gravity.CENTER
+                    typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                    setPadding(dp(4), dp(4), dp(4), dp(4))
+                    isFocusable = true
+                    setOnClickListener {
+                        if (selection != option) {
+                            selection = option
+                            onSelect(option)
+                        }
+                    }
+                }
+                addView(button, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
+            }
+            updateSelection()
+        }
+
+        private fun updateSelection() {
+            options.forEachIndexed { index, option ->
+                val button = getChildAt(index) as TextView
+                button.isSelected = option == selection
+                button.setTextColor(if (button.isSelected) primary else secondary)
+                button.background = if (button.isSelected) GradientDrawable().apply {
+                    setColor(cardColor)
+                    cornerRadius = dp(9).toFloat()
+                } else null
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

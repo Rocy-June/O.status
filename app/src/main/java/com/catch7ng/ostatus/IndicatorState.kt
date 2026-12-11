@@ -20,7 +20,7 @@ internal class IndicatorState(
 }
 
 internal class IndicatorInputs(
-    var colorMode: String,
+    var style: AppearanceSettings,
     var batteryPercentageEnabled: Boolean,
     var nightMode: Boolean
 ) {
@@ -36,30 +36,42 @@ internal class IndicatorInputs(
     var airplaneMode = false
 
     fun appearance(): IndicatorAppearance {
-        val black = when (colorMode) {
-            "black" -> true
-            "white" -> false
-            else -> shizukuAutoBlack ?: !nightMode
+        val automaticBlack = shizukuAutoBlack.takeIf { style.automatic }
+        val primary = when (automaticBlack) {
+            true -> Color.BLACK
+            false -> Color.WHITE
+            null -> style.primary(nightMode)
         }
+        val custom = if (automaticBlack == null && style.base == BaseStyle.CUSTOM) style.overrides else emptyMap()
+        fun colour(part: ColourPart) = custom[part] ?: primary
+        fun dim(rgb: Int): Int {
+            val opacity = if (rgb == Color.BLACK) 0x38 else 0x55
+            return androidx.core.graphics.ColorUtils.setAlphaComponent(rgb, Color.alpha(rgb) * opacity / 255)
+        }
+        val wifi = colour(ColourPart.WIFI)
+        val signal = colour(ColourPart.SIGNAL)
+        val showNumber = batteryPercentageEnabled || batteryPercent <= 20
         val batteryColor = when {
             batteryPercent == 0 -> Color.TRANSPARENT // No progress arc is visible.
             batteryPercent >= 100 || charging -> 0xFF34C759.toInt()
             powerSaveMode -> 0xFFFFCC00.toInt()
             batteryPercent <= 20 -> 0xFFFF3B30.toInt()
-            black -> Color.BLACK
-            else -> Color.WHITE
+            else -> colour(ColourPart.ARC)
         }
         val center = when {
-            wifiConnected -> CenterIcon.Wifi(wifiLevel.coerceIn(0, 2))
-            airplaneMode -> CenterIcon.Airplane
-            mobileDataConnected && cellularNetworkLabel.isNotEmpty() -> CenterIcon.Mobile(cellularNetworkLabel)
+            wifiConnected -> CenterIcon.Wifi(wifiLevel.coerceIn(0, 2), wifi, dim(wifi))
+            airplaneMode -> CenterIcon.Airplane(colour(ColourPart.AIRPLANE))
+            mobileDataConnected && cellularNetworkLabel.isNotEmpty() -> CenterIcon.Mobile(cellularNetworkLabel, colour(ColourPart.MOBILE))
             else -> CenterIcon.None
         }
         return IndicatorAppearance(
-            black = black,
+            track = custom[ColourPart.TRACK] ?: dim(primary),
+            number = if (showNumber) colour(ColourPart.NUMBER) else Color.TRANSPARENT,
+            signal = if (!airplaneMode && cellularLevel > 0) signal else Color.TRANSPARENT,
+            inactiveSignal = if (airplaneMode || cellularLevel < 4) dim(signal) else Color.TRANSPARENT,
             batteryPercent = batteryPercent,
             batteryColor = batteryColor,
-            showPercentage = batteryPercentageEnabled || batteryPercent <= 20,
+            showPercentage = showNumber,
             litCellularDots = if (airplaneMode) 0 else cellularLevel,
             center = center
         )
@@ -68,7 +80,10 @@ internal class IndicatorInputs(
 
 /** Values used by the drawing code. Constructor properties participate in equality automatically. */
 internal data class IndicatorAppearance(
-    val black: Boolean,
+    val track: Int,
+    val number: Int,
+    val signal: Int,
+    val inactiveSignal: Int,
     val batteryPercent: Int,
     val batteryColor: Int,
     val showPercentage: Boolean,
@@ -77,8 +92,8 @@ internal data class IndicatorAppearance(
 )
 
 internal sealed interface CenterIcon {
-    data class Wifi(val litArcs: Int) : CenterIcon
-    data class Mobile(val label: String) : CenterIcon
-    data object Airplane : CenterIcon
+    data class Wifi(val litArcs: Int, val active: Int, val inactive: Int) : CenterIcon
+    data class Mobile(val label: String, val colour: Int) : CenterIcon
+    data class Airplane(val colour: Int) : CenterIcon
     data object None : CenterIcon
 }

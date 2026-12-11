@@ -8,7 +8,7 @@
     <string name="status_bar" translatable="false">O Status Bar</string>
     <string name="section_appearance">APPEARANCE</string>
     <string name="indicator_colour">Indicator Colour</string>
-    <string name="indicator_colour_help">About indicator colour</string>
+    <string name="indicator_colour_help">About automatic light/dark theme</string>
     <string name="battery_percentage">Battery Percentage</string>
     <string name="position_size">Position &amp; Size</string>
     <string name="section_permissions">PERMISSIONS</string>
@@ -20,7 +20,7 @@
     <string name="language">Language</string>
     <string name="system_default">System default</string>
     <string name="version_label">V%1$s</string>
-    <string name="shizuku_explanation">Dynamic Auto requires Shizuku, a third-party app, to enable status bar colour detection.</string>
+    <string name="shizuku_explanation">Automatic theme uses Shizuku to match the current app’s status bar. Until a colour is available, your indicator uses the base style.</string>
     <string name="colour_black">Black</string>
     <string name="colour_white">White</string>
     <string name="colour_auto">Auto</string>
@@ -66,4 +66,27 @@
     <string name="speed_b" translatable="false">%1$d B/s</string>
     <string name="notification_channel_overlay">O.status overlay</string>
     <string name="notification_active">Active</string>
+    <string name="indicator_appearance">Indicator appearance</string>
+    <string name="auto_theme">Automatic light/dark theme</string>
+    <string name="appearance_preview">Preview</string>
+    <string name="base_style">Base style</string>
+    <string name="base_hint">Used when automatic is off or the status bar colour is unavailable.</string>
+    <string name="colour_grey">Grey</string>
+    <string name="colour_custom">Custom</string>
+    <string name="using_base">Using base style · %1$s</string>
+    <string name="following_colour">Following status bar · %1$s</string>
+    <string name="primary_colour">Primary colour</string>
+    <string name="battery_arc">Battery arc</string>
+    <string name="battery_number">Battery number</string>
+    <string name="battery_track">Battery track</string>
+    <string name="cellular_dots">Signal dots</string>
+    <string name="mobile_text">Mobile network label</string>
+    <string name="flight_mode">Flight mode</string>
+    <string name="airplane_icon">Aeroplane</string>
+    <string name="display_layout">Display &amp; layout</string>
+    <string name="inherit_colour">Inherit</string>
+    <string name="invalid_colour">Enter 6 or 8 hex digits, for example #808080.</string>
+    <string name="checkerboard">Checkerboard</string>
+    <string name="enlarge_preview">Enlarge preview · %1$s</string>
+    <string name="overlay_inactive">Indicator is off</string>
 </resources>

@@ -2,7 +2,7 @@
 <resources>
     <string name="section_appearance">外观</string>
     <string name="indicator_colour">指示器颜色</string>
-    <string name="indicator_colour_help">指示器颜色说明</string>
+    <string name="indicator_colour_help">关于自动深浅主题</string>
     <string name="battery_percentage">电量百分比</string>
     <string name="position_size">位置与大小</string>
     <string name="section_permissions">权限</string>
@@ -14,7 +14,7 @@
     <string name="language">语言</string>
     <string name="system_default">跟随系统</string>
     <string name="version_label">版本 %1$s</string>
-    <string name="shizuku_explanation">自动检测状态栏颜色需要第三方应用 Shizuku。</string>
+    <string name="shizuku_explanation">自动深浅主题通过 Shizuku 跟随当前应用的状态栏配色。暂时无法读取时，指示器使用基础样式。</string>
     <string name="colour_black">黑色</string>
     <string name="colour_white">白色</string>
     <string name="colour_auto">自动</string>
@@ -55,4 +55,27 @@
     <string name="upload">上传</string>
     <string name="notification_channel_overlay">O.status 悬浮层</string>
     <string name="notification_active">运行中</string>
+    <string name="indicator_appearance">指示器外观</string>
+    <string name="auto_theme">自动深浅主题</string>
+    <string name="appearance_preview">效果预览</string>
+    <string name="base_style">基础样式</string>
+    <string name="base_hint">关闭自动或暂时无法读取状态栏配色时使用。</string>
+    <string name="colour_grey">灰色</string>
+    <string name="colour_custom">自定义</string>
+    <string name="using_base">使用基础样式 · %1$s</string>
+    <string name="following_colour">跟随状态栏 · %1$s</string>
+    <string name="primary_colour">主色</string>
+    <string name="battery_arc">电量弧线</string>
+    <string name="battery_number">电量数字</string>
+    <string name="battery_track">电量底轨</string>
+    <string name="cellular_dots">蜂窝信号点</string>
+    <string name="mobile_text">移动网络文字</string>
+    <string name="flight_mode">飞行模式</string>
+    <string name="airplane_icon">飞行模式图标</string>
+    <string name="display_layout">显示与布局</string>
+    <string name="inherit_colour">继承主色</string>
+    <string name="invalid_colour">请输入 6 或 8 位十六进制颜色，例如 #808080。</string>
+    <string name="checkerboard">棋盘格</string>
+    <string name="enlarge_preview">放大预览 · %1$s</string>
+    <string name="overlay_inactive">指示器未启用</string>
 </resources>
