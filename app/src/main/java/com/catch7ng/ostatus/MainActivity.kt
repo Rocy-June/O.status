@@ -1,16 +1,12 @@
 package com.catch7ng.ostatus
 
-import android.Manifest
-import android.app.NotificationManager
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.*
-import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import rikka.shizuku.Shizuku
 
@@ -18,15 +14,29 @@ class MainActivity : SettingsPageActivity() {
     override val pageTitle = R.string.app_name
     override val showBackButton = false
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
-    private var overlayValue: TextView? = null
-    private var phoneValue: TextView? = null
-    private var dndValue: TextView? = null
-    private var shizukuValue: TextView? = null
+    private lateinit var permissions: PermissionRows
     private var colorValue: TextView? = null
+    private val shizukuReceived = Shizuku.OnBinderReceivedListener { runOnUiThread(::refreshPermissionStates) }
+    private val shizukuDied = Shizuku.OnBinderDeadListener { runOnUiThread(::refreshPermissionStates) }
+    private val shizukuAuthorized = Shizuku.OnRequestPermissionResultListener { _, _ -> runOnUiThread(::refreshPermissionStates) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         AutoColour.reading.observe(this) { refreshAppearanceSummary() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Shizuku.addBinderReceivedListener(shizukuReceived)
+        Shizuku.addBinderDeadListener(shizukuDied)
+        Shizuku.addRequestPermissionResultListener(shizukuAuthorized)
+    }
+
+    override fun onStop() {
+        Shizuku.removeBinderReceivedListener(shizukuReceived)
+        Shizuku.removeBinderDeadListener(shizukuDied)
+        Shizuku.removeRequestPermissionResultListener(shizukuAuthorized)
+        super.onStop()
     }
 
     override fun onResume() {
@@ -66,6 +76,11 @@ class MainActivity : SettingsPageActivity() {
         mainCard.addView(onRow)
         content.addView(mainCard)
 
+        sectionTitle(content, getString(R.string.section_permissions))
+        permissions = PermissionRows(this, grantedOnly = false)
+        permissions.card.addView(navigationRow(R.string.allowed_permissions, AllowedPermissionsActivity::class.java))
+        content.addView(permissions.card)
+
         sectionTitle(content, getString(R.string.section_appearance))
         val appearance = card()
         colorValue = valueLabel("").apply { setPadding(0, 0, 0, 0); textSize = 13f }
@@ -74,21 +89,6 @@ class MainActivity : SettingsPageActivity() {
         appearanceRow.setOnClickListener { startActivity(Intent(this, AppearanceActivity::class.java)) }
         appearance.addView(appearanceRow)
         content.addView(appearance)
-
-        sectionTitle(content, getString(R.string.section_permissions))
-        val permissions = card()
-        val overlayRow = permissionRow(getString(R.string.display_over_apps)) { startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName"))) }
-        overlayValue = overlayRow.second; permissions.addView(overlayRow.first)
-        permissions.addView(separatorView())
-        val phoneRow = permissionRow(getString(R.string.phone_status)) { ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_PHONE_STATE), 10) }
-        phoneValue = phoneRow.second; permissions.addView(phoneRow.first)
-        permissions.addView(separatorView())
-        val dndRow = permissionRow(getString(R.string.do_not_disturb_access)) { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) }
-        dndValue = dndRow.second; permissions.addView(dndRow.first)
-        permissions.addView(separatorView())
-        val shizukuRow = permissionRow(getString(R.string.shizuku)) { handleShizukuClick() }
-        shizukuValue = shizukuRow.second; permissions.addView(shizukuRow.first)
-        content.addView(permissions)
 
         sectionTitle(content, getString(R.string.section_options))
         val options = card()
@@ -130,8 +130,8 @@ class MainActivity : SettingsPageActivity() {
         footerMain.addView(footerText(getString(R.string.copyright_notice)))
         footer.addView(footerMain)
         content.addView(footer)
-
         refreshAppearanceSummary()
+
         refreshPermissionStates()
     }
 
@@ -140,33 +140,15 @@ class MainActivity : SettingsPageActivity() {
     }
 
     private fun refreshPermissionStates() {
-        overlayValue?.let { setPermission(it, Settings.canDrawOverlays(this)) }
-        phoneValue?.let { setPermission(it, ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) }
-        dndValue?.let { setPermission(it, getSystemService(NotificationManager::class.java).isNotificationPolicyAccessGranted) }
-        shizukuValue?.let {
-            it.text = ShizukuAppearanceManager.status(this)
-            it.setTextColor(if (ShizukuAppearanceManager.isAuthorized()) secondary else primary)
-        }
+        if (::permissions.isInitialized) permissions.refresh()
     }
 
-    private fun handleShizukuClick() {
-        when {
-            !ShizukuAppearanceManager.isInstalled(this) -> {
-                val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=moe.shizuku.privileged.api"))
-                try { startActivity(market) } catch (_: Exception) {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api")))
-                }
-            }
-            !ShizukuAppearanceManager.isRunning() -> packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")?.let(::startActivity)
-            !ShizukuAppearanceManager.isAuthorized() -> Shizuku.requestPermission(1001)
-            else -> packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")?.let(::startActivity)
+    private fun navigationRow(label: Int, screen: Class<*>, subtitle: TextView? = null) =
+        row(getString(label), subtitle).apply {
+            addView(ForwardChevronView(this@MainActivity), LinearLayout.LayoutParams(dp(18), dp(32)))
+            setOnClickListener { startActivity(Intent(this@MainActivity, screen)) }
+            isFocusable = true
         }
-    }
-
-    private fun setPermission(v: TextView, granted: Boolean) {
-        v.text = if (granted) getString(R.string.allowed) else getString(R.string.permission_required)
-        v.setTextColor(if (granted) secondary else primary)
-    }
 
     private fun displayVersion(): String {
         val raw = packageManager.getPackageInfo(packageName, 0).versionName ?: "2.0.0"
@@ -183,13 +165,6 @@ class MainActivity : SettingsPageActivity() {
     private fun card() = SettingsCard(this, cardColor)
 
     private fun row(title: String, subtitle: TextView? = null) = SettingsRow(this, title, primary, subtitle)
-
-    private fun permissionRow(title: String, click: () -> Unit): Pair<LinearLayout, TextView> {
-        val r = row(title)
-        val v = valueLabel("")
-        r.addView(v); r.setOnClickListener { click() }
-        return Pair(r, v)
-    }
 
     private fun valueLabel(value: String) = TextView(this).apply {
         text = value; textSize = 15f; setTextColor(secondary); gravity = Gravity.CENTER_VERTICAL

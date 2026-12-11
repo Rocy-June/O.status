@@ -87,4 +87,6 @@
     <string name="reset_position_value">%1$s 초기화</string>
     <string name="decrease_position_value">%1$s 줄이기</string>
     <string name="increase_position_value">%1$s 늘리기</string>
+    <string name="allowed_permissions">허용된 권한</string>
+    <string name="no_allowed_permissions">아직 허용된 권한이 없습니다.</string>
 </resources>

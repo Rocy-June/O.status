@@ -98,4 +98,6 @@
     <string name="reset_position_value">Reset %1$s</string>
     <string name="decrease_position_value">Decrease %1$s</string>
     <string name="increase_position_value">Increase %1$s</string>
+    <string name="allowed_permissions">Allowed permissions</string>
+    <string name="no_allowed_permissions">No permissions have been allowed yet.</string>
 </resources>

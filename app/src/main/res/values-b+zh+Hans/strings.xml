@@ -87,4 +87,6 @@
     <string name="reset_position_value">重置%1$s</string>
     <string name="decrease_position_value">减小%1$s</string>
     <string name="increase_position_value">增大%1$s</string>
+    <string name="allowed_permissions">已允许权限</string>
+    <string name="no_allowed_permissions">还没有已允许的权限。</string>
 </resources>

@@ -17,6 +17,7 @@
   <activity android:name=".LanguageActivity" android:configChanges="locale|layoutDirection" android:label="@string/language" android:exported="false"/>
   <activity android:name=".DetailsActivity" android:configChanges="locale|layoutDirection" android:exported="false"/>
   <activity android:name=".PositionSizeActivity" android:exported="false"/>
+  <activity android:name=".AllowedPermissionsActivity" android:configChanges="locale|layoutDirection" android:label="@string/allowed_permissions" android:exported="false"/>
   <activity android:name=".MainActivity" android:configChanges="locale|layoutDirection" android:exported="true">
    <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
   </activity>
