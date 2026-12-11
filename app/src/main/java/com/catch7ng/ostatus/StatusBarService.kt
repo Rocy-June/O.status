@@ -92,29 +92,22 @@ class StatusBarService : Service() {
         } else {
             try { wm.updateViewLayout(v, lp) } catch (_: Exception) { }
         }
-        updateAvoidance()
     }
 
     private val dndRx = object : BroadcastReceiver() {
         override fun onReceive(c: Context?, i: Intent?) {
-            updateAvoidance()
+            if (!dndReceiverRegistered) return
+            lastDndOn = isDndOn()
+            applyTemporaryPosition()
         }
     }
 
-    private var lastDndOn: Boolean? = null
+    private var lastDndOn = false
     private var dndReceiverRegistered = false
 
-    private fun updateAvoidance() {
-        if (!::wm.isInitialized || !::v.isInitialized || !::lp.isInitialized) return
-        // Left position never uses DND avoidance, so do not even read DND state.
-        if (isLeftSide) {
-            lastDndOn = false
-            applyTemporaryPosition()
-            return
-        }
-        val nm = getSystemService(NotificationManager::class.java)
-        val dndOn = try {
-            when (nm.currentInterruptionFilter) {
+    private fun isDndOn(): Boolean =
+        try {
+            when (getSystemService(NotificationManager::class.java).currentInterruptionFilter) {
                 NotificationManager.INTERRUPTION_FILTER_PRIORITY,
                 NotificationManager.INTERRUPTION_FILTER_NONE,
                 NotificationManager.INTERRUPTION_FILTER_ALARMS -> true
@@ -122,26 +115,25 @@ class StatusBarService : Service() {
             }
         } catch (_: Exception) { false }
 
-        if (lastDndOn != dndOn) lastDndOn = dndOn
-        applyTemporaryPosition()
-    }
-
     private fun applyTemporaryPosition() {
         if (!::wm.isInitialized || !::v.isInitialized || !::lp.isInitialized) return
+        if (updatePositionParams()) {
+            try { wm.updateViewLayout(v, lp) } catch (_: Exception) {}
+        }
+    }
+
+    private fun updatePositionParams(): Boolean {
         val (screenW, screenH) = displaySizePx()
         val maxX = (screenW - lp.width).coerceAtLeast(0)
         val maxY = (screenH - lp.height).coerceAtLeast(0)
 
-        // Right-side DND avoidance remains exactly as before. Pixel shifting is layered
-        // on top and clamped so the overlay can never move outside the current display.
-        val avoidancePx = if (lastDndOn == true && !isLeftSide) dndShiftPx else 0
+        val avoidancePx = if (lastDndOn) dndShiftPx else 0
         val targetX = (baseMarginPx + avoidancePx + pixelShiftXPx).coerceIn(0, maxX)
         val targetY = (baseYPx + pixelShiftYPx).coerceIn(0, maxY)
-        if (lp.x != targetX || lp.y != targetY) {
-            lp.x = targetX
-            lp.y = targetY
-            try { wm.updateViewLayout(v, lp) } catch (_: Exception) {}
-        }
+        if (lp.x == targetX && lp.y == targetY) return false
+        lp.x = targetX
+        lp.y = targetY
+        return true
     }
 
     private fun updatePixelShifting(previewing: Boolean) {
@@ -250,30 +242,25 @@ class StatusBarService : Service() {
         dndReceiverRegistered = false
     }
 
+    private fun refreshDndAvoidance(prefs: SharedPreferences, density: Float) {
+        dndShiftPx = (DndAvoidance.distance(prefs) * density).toInt()
+        // Only watch DND while the user enables avoidance for the right-side overlay.
+        val useAvoidance = DndAvoidance.isEnabled(prefs) && !isLeftSide
+        if (useAvoidance) registerDndReceiverIfNeeded() else unregisterDndReceiverIfNeeded()
+        lastDndOn = useAvoidance && isDndOn()
+    }
+
     private fun refreshLayoutFromPrefs() {
         if (!::wm.isInitialized || !::v.isInitialized || !::lp.isInitialized) return
         val pref = getSharedPreferences("settings", MODE_PRIVATE)
         val density = resources.displayMetrics.density
-        val newLeftSide = pref.getString("duo_side", "right") == "left"
-
-        if (newLeftSide != isLeftSide) {
-            isLeftSide = newLeftSide
-            lp.gravity = Gravity.TOP or if (isLeftSide) Gravity.START else Gravity.END
-            if (isLeftSide) {
-                unregisterDndReceiverIfNeeded()
-                lastDndOn = false
-            } else {
-                registerDndReceiverIfNeeded()
-                lastDndOn = null
-                updateAvoidance() // one immediate read when entering Right
-            }
-        }
-
+        isLeftSide = pref.getString("duo_side", "right") == "left"
+        lp.gravity = Gravity.TOP or if (isLeftSide) Gravity.START else Gravity.END
         lp.width = indicatorSizePx(pref, density)
         lp.height = lp.width
         clampUserPosition(density)
-        applyTemporaryPosition()
-        try { wm.updateViewLayout(v, lp) } catch (_: Exception) {}
+        refreshDndAvoidance(pref, density)
+        updatePositionParams()
     }
 
     override fun onCreate() {
@@ -293,7 +280,6 @@ class StatusBarService : Service() {
         wm=getSystemService(WINDOW_SERVICE) as WindowManager
         baseMarginPx=((pref.getInt("margin5",7) + pref.getInt("duo_h_offset",0))*d).toInt()
         isLeftSide = pref.getString("duo_side","right") == "left"
-        dndShiftPx=(30*d).toInt()
         lp=WindowManager.LayoutParams(
             size, size, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
@@ -305,19 +291,11 @@ class StatusBarService : Service() {
             if (Build.VERSION.SDK_INT >= 28) layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
         clampUserPosition(d)
+        refreshDndAvoidance(pref, d)
+        updatePositionParams()
         wm.addView(v,lp)
         overlayAttached = true
         registerReceiver(batteryRx,IntentFilter(Intent.ACTION_BATTERY_CHANGED))
-        // DND avoidance only applies on the right. Right side is event-driven: read
-        // current state once, then wait for Android's interruption-filter broadcast.
-        // Left side performs no DND read and registers no DND receiver at all.
-        if (!isLeftSide) {
-            registerDndReceiverIfNeeded()
-            updateAvoidance()
-        } else {
-            lastDndOn = false
-            applyTemporaryPosition()
-        }
         OverlayPositionPreview.active.observeForever(positionPreviewObserver)
         startFullScreenWatcher()
         v.start()

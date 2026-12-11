@@ -81,4 +81,7 @@
     <string name="position_offset">偏移</string>
     <string name="position_offset_help">关于位置微移</string>
     <string name="position_offset_explanation">你现在看到的是指示器的基准位置。日常使用时，指示器会偶尔在这个位置附近轻微移动，以降低屏幕烧屏的风险。</string>
+    <string name="dnd_avoidance">勿扰避让</string>
+    <string name="dnd_avoidance_hint">仅在指示器位于右侧时生效。</string>
+    <string name="dnd_avoidance_distance">避让距离</string>
 </resources>

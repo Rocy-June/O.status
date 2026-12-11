@@ -92,4 +92,7 @@
     <string name="position_offset">Offset</string>
     <string name="position_offset_help">About position changes</string>
     <string name="position_offset_explanation">What you see now is the indicator’s base position. In everyday use, it may shift very slightly around this spot to help reduce screen burn-in.</string>
+    <string name="dnd_avoidance">Do Not Disturb avoidance</string>
+    <string name="dnd_avoidance_hint">Applies to the right-side indicator.</string>
+    <string name="dnd_avoidance_distance">Shift distance</string>
 </resources>

@@ -21,6 +21,8 @@ class PositionSizeActivity : SettingsPageActivity() {
     private var sizeValue: TextView? = null
     private var hValue: TextView? = null
     private var vValue: TextView? = null
+    private lateinit var dndSwitch: OStatusSwitch
+    private lateinit var dndValue: TextView
     private lateinit var positionSegments: Segments<String>
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,8 +45,50 @@ class PositionSizeActivity : SettingsPageActivity() {
         val r2=controlRow(getString(R.string.horizontal), "duo_h_offset", 0, { adjust("duo_h_offset",-1) }, { adjust("duo_h_offset",1) }); hValue=r2.second; card.addView(r2.first); card.addView(sep())
         val r3=controlRow(getString(R.string.vertical), "duo_v_offset_v2", 0, { adjust("duo_v_offset_v2",-1) }, { adjust("duo_v_offset_v2",1) }); vValue=r3.second; card.addView(r3.first)
         content.addView(card)
-        content.addView(Button(this).apply{text=getString(R.string.reset_to_default);textSize=16f;isAllCaps=false;stateListAnimator=null;elevation=0f;translationZ=0f;setTextColor(primary);background=GradientDrawable().apply{setColor(cardColor);cornerRadius=dp(14).toFloat()};setOnClickListener{prefs.edit().putString("duo_side","right").putInt("duo_scale_v3_pct",100).putInt("duo_h_offset",0).putInt("duo_v_offset_v2",0).apply(); refresh(); applyNow()};layoutParams=LinearLayout.LayoutParams(-1,dp(54)).apply{topMargin=dp(20)}})
+        addDndAvoidance(content)
+        content.addView(Button(this).apply{text=getString(R.string.reset_to_default);textSize=16f;isAllCaps=false;stateListAnimator=null;elevation=0f;translationZ=0f;setTextColor(primary);background=GradientDrawable().apply{setColor(cardColor);cornerRadius=dp(14).toFloat()};setOnClickListener{resetPosition()};layoutParams=LinearLayout.LayoutParams(-1,dp(54)).apply{topMargin=dp(20)}})
         refresh()
+    }
+
+    private fun addDndAvoidance(content: LinearLayout) {
+        val card = SettingsCard(this, cardColor, separator)
+        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
+        val description = TextView(this).apply {
+            setText(R.string.dnd_avoidance_hint)
+            textSize = 13f
+            setTextColor(secondary)
+            setPaddingRelative(0, dp(3), dp(6), 0)
+        }
+        val title = SettingsRow(this, getString(R.string.dnd_avoidance), primary, description)
+        dndSwitch = title.addToggle(DndAvoidance.isEnabled(prefs)) { enabled ->
+            prefs.edit().putBoolean(DndAvoidance.ENABLED, enabled).apply()
+            applyNow()
+            true
+        }
+        card.addView(title)
+        val (distance, value) = controlRow(
+            getString(R.string.dnd_avoidance_distance), DndAvoidance.DISTANCE,
+            DndAvoidance.DEFAULT_DISTANCE, { adjustDndDistance(-1) }, { adjustDndDistance(1) }
+        )
+        card.addView(distance)
+        dndValue = value
+    }
+
+    private fun adjustDndDistance(delta: Int) {
+        val current = DndAvoidance.distance(prefs)
+        val next = (current + delta).coerceIn(0, DndAvoidance.MAX_DISTANCE)
+        if (next == current) return
+        prefs.edit().putInt(DndAvoidance.DISTANCE, next).apply()
+        refresh()
+        applyNow()
+    }
+
+    private fun resetPosition() {
+        prefs.edit().putString("duo_side", "right").putInt("duo_scale_v3_pct", 100)
+            .putInt("duo_h_offset", 0).putInt("duo_v_offset_v2", 0)
+            .remove(DndAvoidance.ENABLED).remove(DndAvoidance.DISTANCE).apply()
+        refresh()
+        applyNow()
     }
 
     private fun offsetHeading() = LinearLayout(this).apply {
@@ -91,12 +135,12 @@ class PositionSizeActivity : SettingsPageActivity() {
             setOnTouchListener { v,event ->
                 when(event.actionMasked) {
                     MotionEvent.ACTION_DOWN -> { repeated=false; v.isPressed=true; handler.postDelayed(repeater,420); true }
-                    MotionEvent.ACTION_UP -> { handler.removeCallbacks(repeater); v.isPressed=false; if(!repeated) action(); v.performClick(); true }
+                    MotionEvent.ACTION_UP -> { handler.removeCallbacks(repeater); v.isPressed=false; if(!repeated) v.performClick(); true }
                     MotionEvent.ACTION_CANCEL -> { handler.removeCallbacks(repeater); v.isPressed=false; true }
                     else -> true
                 }
             }
-            setOnClickListener { }
+            setOnClickListener { action() }
         }
     }
 
@@ -115,6 +159,8 @@ class PositionSizeActivity : SettingsPageActivity() {
         sizeValue?.text = percent.format(prefs.getInt("duo_scale_v3_pct", 100) / 100.0)
         hValue?.text = signed(prefs.getInt("duo_h_offset", 0))
         vValue?.text = signed(prefs.getInt("duo_v_offset_v2", 0))
+        dndSwitch.isOn = DndAvoidance.isEnabled(prefs)
+        dndValue.text = String.format(resources.configuration.locales[0], "%d", DndAvoidance.distance(prefs))
         positionSegments.selection = selectedSide()
     }
     private fun signed(v:Int)=String.format(resources.configuration.locales[0], if (v > 0) "%+d" else "%d", v)
