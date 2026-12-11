@@ -8,6 +8,7 @@ import android.os.*
 import android.provider.Settings
 import android.view.*
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Observer
 
 class StatusBarService : Service() {
     private lateinit var wm: WindowManager
@@ -32,6 +33,9 @@ class StatusBarService : Service() {
     private var pixelShiftIndex = 0
     private var pixelShiftXPx = 0
     private var pixelShiftYPx = 0
+    private val positionPreviewObserver = Observer<Boolean> { previewing ->
+        updatePixelShifting(previewing)
+    }
     private val pixelShiftRunnable = object : Runnable {
         override fun run() {
             if (!::lp.isInitialized) return
@@ -140,13 +144,13 @@ class StatusBarService : Service() {
         }
     }
 
-    private fun startPixelShifting() {
+    private fun updatePixelShifting(previewing: Boolean) {
         pixelShiftHandler.removeCallbacks(pixelShiftRunnable)
         pixelShiftIndex = 0
         pixelShiftXPx = 0
         pixelShiftYPx = 0
         applyTemporaryPosition()
-        pixelShiftHandler.postDelayed(pixelShiftRunnable, 60_000L)
+        if (!previewing) pixelShiftHandler.postDelayed(pixelShiftRunnable, 60_000L)
     }
 
 
@@ -314,7 +318,7 @@ class StatusBarService : Service() {
             lastDndOn = false
             applyTemporaryPosition()
         }
-        startPixelShifting()
+        OverlayPositionPreview.active.observeForever(positionPreviewObserver)
         startFullScreenWatcher()
         v.start()
     }
@@ -366,6 +370,7 @@ class StatusBarService : Service() {
         AutoColour.publish(null)
         try{unregisterReceiver(batteryRx)}catch(_:Exception){}
         unregisterDndReceiverIfNeeded()
+        OverlayPositionPreview.active.removeObserver(positionPreviewObserver)
         pixelShiftHandler.removeCallbacks(pixelShiftRunnable)
         if (::v.isInitialized) v.setOnApplyWindowInsetsListener(null)
         shizukuAppearanceManager?.stop()

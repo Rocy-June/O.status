@@ -78,4 +78,7 @@
     <string name="checkerboard">棋盘格</string>
     <string name="enlarge_preview">放大预览 · %1$s</string>
     <string name="overlay_inactive">指示器未启用</string>
+    <string name="position_offset">偏移</string>
+    <string name="position_offset_help">关于位置微移</string>
+    <string name="position_offset_explanation">你现在看到的是指示器的基准位置。日常使用时，指示器会偶尔在这个位置附近轻微移动，以降低屏幕烧屏的风险。</string>
 </resources>

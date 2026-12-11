@@ -28,6 +28,7 @@ class AppearanceActivity : SettingsPageActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         scene = savedInstanceState?.getString("scene")?.let(PreviewScene::valueOf) ?: PreviewScene.WIFI
         super.onCreate(savedInstanceState)
+        lifecycle.addObserver(OverlayPositionPreview)
         AutoColour.reading.observe(this) { updateStatus() }
     }
 
@@ -59,13 +60,8 @@ class AppearanceActivity : SettingsPageActivity() {
         }
         status = text(13, secondary)
         explanation.addView(status, LinearLayout.LayoutParams(0, -2, 1f))
-        val help = ImageButton(this).apply {
-            setImageResource(R.drawable.ic_circle_exclamation)
-            scaleType = ImageView.ScaleType.CENTER
-            setColorFilter(secondary)
-            selectable(this, true)
-            contentDescription = getString(R.string.indicator_colour_help)
-            setOnClickListener { IndicatorColourInfoDialog().show(supportFragmentManager, "auto_help") }
+        val help = helpButton(R.string.indicator_colour_help) {
+            IndicatorColourInfoDialog().show(supportFragmentManager, "auto_help")
         }
         explanation.addView(help, LinearLayout.LayoutParams(dp(48), dp(48)))
 
@@ -229,13 +225,10 @@ class AppearanceActivity : SettingsPageActivity() {
         parent.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
     }
     private fun row(parent: LinearLayout, title: Int) = SettingsRow(this, getString(title), primary).also { parent.addView(it) }
-    private fun selectable(view: View, borderless: Boolean = false) {
-        val value = TypedValue()
-        theme.resolveAttribute(if (borderless) android.R.attr.selectableItemBackgroundBorderless else android.R.attr.selectableItemBackground, value, true)
-        view.setBackgroundResource(value.resourceId)
-    }
     private fun clickable(view: View, action: () -> Unit) {
-        selectable(view)
+        val value = TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackground, value, true)
+        view.setBackgroundResource(value.resourceId)
         view.isFocusable = true
         view.setOnClickListener { action() }
     }

@@ -6,8 +6,11 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.widget.ImageButton
+import android.widget.ImageView
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.LinearLayout
@@ -27,6 +30,18 @@ abstract class SettingsPageActivity : AppCompatActivity() {
     protected val separator get() = if (dark) Color.rgb(56, 56, 58) else Color.rgb(229, 229, 234)
 
     protected fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    protected fun helpButton(description: Int, open: () -> Unit) = ImageButton(this).apply {
+        setImageResource(R.drawable.ic_circle_exclamation)
+        scaleType = ImageView.ScaleType.CENTER
+        setColorFilter(secondary)
+        val ripple = TypedValue()
+        theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, ripple, true)
+        setBackgroundResource(ripple.resourceId)
+        setPadding(0, 0, 0, 0)
+        contentDescription = getString(description)
+        setOnClickListener { open() }
+    }
 
     protected fun choiceGroup() = RadioGroup(this).apply {
         orientation = LinearLayout.VERTICAL

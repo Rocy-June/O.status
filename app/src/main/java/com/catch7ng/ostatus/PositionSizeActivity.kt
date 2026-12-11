@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -22,6 +23,11 @@ class PositionSizeActivity : SettingsPageActivity() {
     private var vValue: TextView? = null
     private lateinit var positionSegments: Segments<String>
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        lifecycle.addObserver(OverlayPositionPreview)
+    }
+
     override fun addSettings(content: LinearLayout) {
         content.addView(TextView(this).apply{text=getString(R.string.section_position);textSize=13f;setTextColor(secondary);setPadding(dp(16),dp(2),0,dp(7))})
         positionSegments = Segments(listOf("left", "right"), selectedSide(),
@@ -33,11 +39,28 @@ class PositionSizeActivity : SettingsPageActivity() {
 
         val card=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;background=GradientDrawable().apply{setColor(cardColor);cornerRadius=dp(14).toFloat()};clipToOutline=true}
         val r1=controlRow(getString(R.string.size), "duo_scale_v3_pct", 100, { adjustSize(-5) }, { adjustSize(5) }); sizeValue=r1.second; card.addView(r1.first); card.addView(sep())
+        card.addView(offsetHeading())
         val r2=controlRow(getString(R.string.horizontal), "duo_h_offset", 0, { adjust("duo_h_offset",-1) }, { adjust("duo_h_offset",1) }); hValue=r2.second; card.addView(r2.first); card.addView(sep())
         val r3=controlRow(getString(R.string.vertical), "duo_v_offset_v2", 0, { adjust("duo_v_offset_v2",-1) }, { adjust("duo_v_offset_v2",1) }); vValue=r3.second; card.addView(r3.first)
         content.addView(card)
         content.addView(Button(this).apply{text=getString(R.string.reset_to_default);textSize=16f;isAllCaps=false;stateListAnimator=null;elevation=0f;translationZ=0f;setTextColor(primary);background=GradientDrawable().apply{setColor(cardColor);cornerRadius=dp(14).toFloat()};setOnClickListener{prefs.edit().putString("duo_side","right").putInt("duo_scale_v3_pct",100).putInt("duo_h_offset",0).putInt("duo_v_offset_v2",0).apply(); refresh(); applyNow()};layoutParams=LinearLayout.LayoutParams(-1,dp(54)).apply{topMargin=dp(20)}})
         refresh()
+    }
+
+    private fun offsetHeading() = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPaddingRelative(dp(16), 0, dp(14), 0)
+        addView(TextView(context).apply {
+            setText(R.string.position_offset)
+            textSize = 13f
+            setTextColor(secondary)
+            isAccessibilityHeading = true
+        }, LinearLayout.LayoutParams(-2, -2))
+        addView(helpButton(R.string.position_offset_help) {
+            if (supportFragmentManager.findFragmentByTag("offset_help") == null) {
+                PositionShiftInfoDialog().showNow(supportFragmentManager, "offset_help")
+            }
+        }, LinearLayout.LayoutParams(dp(48), dp(48)))
     }
 
     private fun selectedSide() = if (prefs.getString("duo_side", "right") == "left") "left" else "right"

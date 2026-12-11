@@ -89,4 +89,7 @@
     <string name="checkerboard">Checkerboard</string>
     <string name="enlarge_preview">Enlarge preview · %1$s</string>
     <string name="overlay_inactive">Indicator is off</string>
+    <string name="position_offset">Offset</string>
+    <string name="position_offset_help">About position changes</string>
+    <string name="position_offset_explanation">What you see now is the indicator’s base position. In everyday use, it may shift very slightly around this spot to help reduce screen burn-in.</string>
 </resources>
