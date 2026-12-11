@@ -4,37 +4,28 @@ import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
-import android.graphics.*
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.*
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import rikka.shizuku.Shizuku
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : SettingsPageActivity() {
+    override val pageTitle = R.string.app_name
+    override val showBackButton = false
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
-    private val d by lazy { resources.displayMetrics.density }
     private var overlayValue: TextView? = null
     private var phoneValue: TextView? = null
     private var dndValue: TextView? = null
     private var shizukuValue: TextView? = null
     private var colorValue: TextView? = null
 
-    private val dark get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    private val cardColor get() = if (dark) Color.rgb(28,28,30) else Color.WHITE
-    private val primary get() = if (dark) Color.WHITE else Color.BLACK
-    private val secondary get() = if (dark) Color.rgb(142,142,147) else Color.rgb(99,99,102)
-    private val separator get() = if (dark) Color.rgb(56,56,58) else Color.rgb(229,229,234)
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        buildUi()
         AutoColour.reading.observe(this) { refreshAppearanceSummary() }
     }
 
@@ -55,25 +46,7 @@ class MainActivity : AppCompatActivity() {
         ContextCompat.startForegroundService(this, Intent(this, StatusBarService::class.java))
     }
 
-    private fun buildUi() {
-        val scroll = ScrollView(this).apply {
-            setBackgroundResource(R.color.page_background)
-            isFillViewport = true
-            isVerticalScrollBarEnabled = false
-            overScrollMode = View.OVER_SCROLL_NEVER
-        }
-        val content = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(46), dp(20), dp(28))
-        }
-
-        content.addView(TextView(this).apply {
-            text = getString(R.string.app_name)
-            textSize = 34f
-            setTextColor(primary)
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            setPadding(dp(2), 0, 0, dp(4))
-        })
+    override fun addSettings(content: LinearLayout) {
         sectionTitle(content, getString(R.string.section_status_bar))
         val mainCard = card()
         val onRow = row(getString(R.string.status_bar))
@@ -158,14 +131,7 @@ class MainActivity : AppCompatActivity() {
         footer.addView(footerMain)
         content.addView(footer)
 
-        scroll.addView(content)
-        scroll.viewTreeObserver.addOnGlobalLayoutListener {
-            val child = scroll.getChildAt(0)
-            val fits = child != null && child.height <= scroll.height
-            scroll.setOnTouchListener(if (fits) View.OnTouchListener { _, _ -> true } else null)
-        }
-        GeistTypography.apply(scroll)
-        setContentView(scroll)
+        refreshAppearanceSummary()
         refreshPermissionStates()
     }
 
@@ -234,8 +200,6 @@ class MainActivity : AppCompatActivity() {
         setBackgroundColor(separator)
         layoutParams = LinearLayout.LayoutParams(-1, 1).apply { marginStart = dp(16) }
     }
-
-    private fun dp(v: Int) = (v * d + 0.5f).toInt()
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults); refreshPermissionStates()

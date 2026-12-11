@@ -5,9 +5,6 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.content.res.Configuration
-import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -15,7 +12,6 @@ import android.net.TrafficStats
 import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Build
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -24,12 +20,11 @@ import android.telephony.TelephonyManager
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 
-class DetailsActivity : AppCompatActivity() {
+class DetailsActivity : SettingsPageActivity() {
+    override val pageTitle = R.string.details
     private val networkTrackers = mutableMapOf<Int, NetworkDisplayTracker>()
     private val speedHandler = Handler(Looper.getMainLooper())
     private var downloadSpeedValue: TextView? = null
@@ -43,22 +38,10 @@ class DetailsActivity : AppCompatActivity() {
             speedHandler.postDelayed(this, 1000L)
         }
     }
-    private val d by lazy { resources.displayMetrics.density }
-    private val dark get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    private val cardColor get() = if (dark) Color.rgb(28,28,30) else Color.WHITE
-    private val primary get() = if (dark) Color.WHITE else Color.BLACK
-    private val secondary get() = if (dark) Color.rgb(142,142,147) else Color.rgb(99,99,102)
-    private val separator get() = if (dark) Color.rgb(56,56,58) else Color.rgb(229,229,234)
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        buildUi()
-    }
-
     override fun onResume() {
         super.onResume()
         refreshNetworkTrackers()
-        buildUi()
+        refreshPage()
         startNetworkSpeedSampling()
     }
 
@@ -80,36 +63,17 @@ class DetailsActivity : AppCompatActivity() {
             if (!networkTrackers.containsKey(sub.subscriptionId)) {
                 val tm = base.createForSubscriptionId(sub.subscriptionId)
                 networkTrackers[sub.subscriptionId] = NetworkDisplayTracker(tm, mainExecutor) {
-                    runOnUiThread { buildUi() }
+                    runOnUiThread { refreshPage() }
                 }.also { it.start() }
             }
         }
     }
 
-    private fun buildUi() {
-        val scroll = ScrollView(this).apply { setBackgroundResource(R.color.page_background); isFillViewport = true }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(38), dp(20), dp(28)) }
-
-        val back = BackChevronView(this).apply {
-            setOnClickListener { finish() }
-        }
-        content.addView(back, LinearLayout.LayoutParams(dp(44), dp(44)).apply {
-            marginStart = -dp(12)
-            bottomMargin = dp(2)
-        })
-        content.addView(TextView(this).apply {
-            text = getString(R.string.details); textSize = 34f; setTextColor(primary); typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            setPadding(dp(2), 0, 0, dp(4))
-        })
-
+    override fun addSettings(content: LinearLayout) {
         section(content, getString(R.string.section_battery), listOf(getString(R.string.battery) to batterySummary()))
         section(content, getString(R.string.section_wifi), listOf(getString(R.string.wifi) to wifiSummary()))
         section(content, getString(R.string.section_mobile), mobileRows())
         networkSpeedSection(content)
-
-        scroll.addView(content)
-        GeistTypography.apply(scroll)
-        setContentView(scroll)
     }
 
     private fun batterySummary(): String {
@@ -287,5 +251,4 @@ class DetailsActivity : AppCompatActivity() {
     }
 
     private fun separatorView() = View(this).apply { setBackgroundColor(separator); layoutParams = LinearLayout.LayoutParams(-1,1).apply { marginStart = dp(16) } }
-    private fun dp(v: Int) = (v*d + .5f).toInt()
 }
