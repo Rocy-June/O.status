@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
+import android.view.View.MeasureSpec
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -138,10 +139,15 @@ internal class SettingsPageLayout(
             overScrollMode = OVER_SCROLL_NEVER
         }
 
-        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
-            super.onSizeChanged(w, h, oldw, oldh)
-            // A short page still has enough scroll range to collapse the expanded title.
-            body.minimumHeight = h
+        override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+            // Size the body before ScrollView measures its content so the title can fully collapse.
+            val viewportHeight = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+                (MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom).coerceAtLeast(0)
+            } else {
+                0
+            }
+            if (body.minimumHeight != viewportHeight) body.minimumHeight = viewportHeight
+            super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         }
 
         override fun dispatchTouchEvent(event: MotionEvent): Boolean {
