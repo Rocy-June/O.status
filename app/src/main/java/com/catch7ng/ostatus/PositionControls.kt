@@ -1,10 +1,10 @@
 package com.catch7ng.ostatus
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -26,7 +26,18 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import java.text.NumberFormat
 
-class PositionSizeActivity : SettingsPageActivity() {
+internal class PositionControls(
+    private val host: SettingsPageActivity,
+    private val onPositionChanged: () -> Unit
+) {
+    private val resources get() = host.resources
+    private val primary get() = host.primary
+    private val secondary get() = host.secondary
+    private val cardColor get() = host.cardColor
+    private val separator get() = host.separator
+    private fun dp(value: Int) = host.dp(value)
+    private fun getString(id: Int, vararg args: Any) = host.getString(id, *args)
+
     private enum class PositionValue(
         val label: Int, val key: String, val default: Int, val range: IntRange, val step: Int = 1
     ) {
@@ -37,26 +48,14 @@ class PositionSizeActivity : SettingsPageActivity() {
             DndAvoidance.DEFAULT_DISTANCE, 0..DndAvoidance.MAX_DISTANCE)
     }
 
-    override val pageTitle = R.string.position_size
-    private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
-    private val controlFill get() = if (dark) Color.rgb(58, 58, 60) else Color.rgb(229, 229, 234)
+    private val prefs by lazy { host.getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    private val controlFill get() = if (host.dark) Color.rgb(58, 58, 60) else Color.rgb(229, 229, 234)
     private val numberFields = mutableMapOf<PositionValue, EditText>()
     private var editingField: EditText? = null
-    private lateinit var settingsContent: LinearLayout
     private lateinit var dndSwitch: OStatusSwitch
-    private lateinit var positionSegments: Segments<String>
+    private lateinit var positionSegments: SettingsPageActivity.Segments<String>
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        lifecycle.addObserver(OverlayPositionPreview)
-    }
-
-    override fun onPause() {
-        finishNumberEdit()
-        super.onPause()
-    }
-
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+    fun finishEditOnOutsideTouch(event: MotionEvent) {
         val field = editingField
         if (event.actionMasked == MotionEvent.ACTION_DOWN && field != null) {
             val location = IntArray(2)
@@ -66,36 +65,35 @@ class PositionSizeActivity : SettingsPageActivity() {
                 finishNumberEdit()
             }
         }
-        return super.dispatchTouchEvent(event)
     }
 
-    override fun addSettings(content: LinearLayout) {
-        settingsContent = content
-        content.isFocusableInTouchMode = true
-        content.descendantFocusability = LinearLayout.FOCUS_BEFORE_DESCENDANTS
-        content.addView(TextView(this).apply {
+    fun addLayout(content: LinearLayout) {
+        content.addView(TextView(host).apply {
             setText(R.string.section_position)
             textSize = 13f
             setTextColor(secondary)
             setPadding(dp(16), dp(2), 0, dp(7))
         })
-        positionSegments = Segments(listOf("left", "right"), selectedSide(),
+        positionSegments = host.Segments(listOf("left", "right"), selectedSide(),
             { getString(if (it == "left") R.string.left else R.string.right) }) { side ->
             prefs.edit().putString("duo_side", side).apply()
             applyNow()
         }
         content.addView(positionSegments, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
 
-        val card = SettingsCard(this, cardColor)
-        card.addView(controlRow(PositionValue.SIZE))
-        card.addView(separatorView())
-        card.addView(offsetHeading())
-        card.addView(controlRow(PositionValue.HORIZONTAL))
-        card.addView(separatorView())
-        card.addView(controlRow(PositionValue.VERTICAL))
-        content.addView(card)
+        content.addView(SettingsCard(host, cardColor).apply {
+            addView(controlRow(PositionValue.SIZE))
+        })
+        content.addView(offsetHeading())
+        content.addView(SettingsCard(host, cardColor, separator).apply {
+            addView(controlRow(PositionValue.HORIZONTAL))
+            addView(controlRow(PositionValue.VERTICAL))
+        })
+    }
+
+    fun addBehavior(content: LinearLayout) {
         addDndAvoidance(content)
-        content.addView(Button(this).apply {
+        content.addView(Button(host).apply {
             setText(R.string.reset_to_default)
             textSize = 16f
             isAllCaps = false
@@ -104,19 +102,18 @@ class PositionSizeActivity : SettingsPageActivity() {
             background = rounded(cardColor, 14)
             setOnClickListener { resetPosition() }
         }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(20) })
-        content.requestFocus()
     }
 
     private fun addDndAvoidance(content: LinearLayout) {
-        val card = SettingsCard(this, cardColor, separator)
-        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(12) })
-        val description = TextView(this).apply {
+        val card = SettingsCard(host, cardColor, separator)
+        content.addView(card, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        val description = TextView(host).apply {
             setText(R.string.dnd_avoidance_hint)
             textSize = 13f
             setTextColor(secondary)
             setPaddingRelative(0, dp(3), dp(6), 0)
         }
-        val title = SettingsRow(this, getString(R.string.dnd_avoidance), primary, description)
+        val title = SettingsRow(host, getString(R.string.dnd_avoidance), primary, description)
         dndSwitch = title.addToggle(DndAvoidance.isEnabled(prefs)) { enabled ->
             prefs.edit().putBoolean(DndAvoidance.ENABLED, enabled).apply()
             applyNow()
@@ -137,18 +134,18 @@ class PositionSizeActivity : SettingsPageActivity() {
         applyNow()
     }
 
-    private fun offsetHeading() = LinearLayout(this).apply {
+    private fun offsetHeading() = LinearLayout(host).apply {
         gravity = Gravity.CENTER_VERTICAL
-        setPaddingRelative(dp(16), 0, dp(14), 0)
+        setPaddingRelative(dp(12), 0, dp(12), 0)
         addView(TextView(context).apply {
             setText(R.string.position_offset)
             textSize = 13f
             setTextColor(secondary)
             isAccessibilityHeading = true
         }, LinearLayout.LayoutParams(-2, -2))
-        addView(helpButton(R.string.position_offset_help) {
-            if (supportFragmentManager.findFragmentByTag("offset_help") == null) {
-                PositionShiftInfoDialog().showNow(supportFragmentManager, "offset_help")
+        addView(host.helpButton(R.string.position_offset_help) {
+            if (host.supportFragmentManager.findFragmentByTag("offset_help") == null) {
+                PositionShiftInfoDialog().showNow(host.supportFragmentManager, "offset_help")
             }
         }, LinearLayout.LayoutParams(dp(48), dp(48)))
     }
@@ -159,7 +156,7 @@ class PositionSizeActivity : SettingsPageActivity() {
         val title = getString(control.label)
         val field = numberField(control)
         numberFields[control] = field
-        val controls = LinearLayout(this).apply {
+        val controls = LinearLayout(host).apply {
             gravity = Gravity.CENTER_VERTICAL or Gravity.END
             addView(ImageButton(context).apply {
                 setImageResource(R.drawable.ic_reset_value)
@@ -185,7 +182,7 @@ class PositionSizeActivity : SettingsPageActivity() {
             addView(stepButton(control, 1), LinearLayout.LayoutParams(dp(44), dp(48)))
         }
         val narrow = resources.configuration.screenWidthDp < 360 || resources.configuration.fontScale >= 1.3f
-        return LinearLayout(this).apply {
+        return LinearLayout(host).apply {
             orientation = if (narrow) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             minimumHeight = dp(62)
@@ -203,7 +200,7 @@ class PositionSizeActivity : SettingsPageActivity() {
         }
     }
 
-    private fun numberField(control: PositionValue): EditText = EditText(this).apply {
+    private fun numberField(control: PositionValue): EditText = EditText(host).apply {
         id = View.generateViewId()
         isSingleLine = true
         textSize = 15f
@@ -236,11 +233,11 @@ class PositionSizeActivity : SettingsPageActivity() {
         }
     }
 
-    private fun finishNumberEdit() {
+    fun finishNumberEdit() {
         val field = editingField ?: return
         field.clearFocus()
-        settingsContent.requestFocus()
-        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(field.windowToken, 0)
+        host.focusPage()
+        host.getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(field.windowToken, 0)
     }
 
     private fun readNumber(control: PositionValue) =
@@ -278,7 +275,7 @@ class PositionSizeActivity : SettingsPageActivity() {
                 handler.postDelayed(this, 80)
             }
         }
-        val button = TextView(this).apply {
+        val button = TextView(host).apply {
             text = if (direction < 0) "−" else "+"
             textSize = 21f
             gravity = Gravity.CENTER
@@ -319,13 +316,9 @@ class PositionSizeActivity : SettingsPageActivity() {
     }
 
     private fun applyNow() {
-        if (prefs.getBoolean("duo_enabled", true) && Settings.canDrawOverlays(this)) {
-            ContextCompat.startForegroundService(this, Intent(this, StatusBarService::class.java))
+        onPositionChanged()
+        if (prefs.getBoolean("duo_enabled", true) && Settings.canDrawOverlays(host)) {
+            ContextCompat.startForegroundService(host, Intent(host, StatusBarService::class.java))
         }
-    }
-
-    private fun separatorView() = View(this).apply {
-        setBackgroundColor(separator)
-        layoutParams = LinearLayout.LayoutParams(-1, 1).apply { marginStart = dp(16) }
     }
 }

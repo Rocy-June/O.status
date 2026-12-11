@@ -219,12 +219,10 @@ class StatusBarService : Service() {
         if (settings.automatic && shizukuAppearanceManager == null) {
             shizukuAppearanceManager = ShizukuAppearanceManager(this) { black ->
                 v.setShizukuAutoBlack(black)
-                AutoColour.publish(black)
             }.also { it.start() }
         } else if (!settings.automatic) {
             shizukuAppearanceManager?.stop()
             shizukuAppearanceManager = null
-            AutoColour.publish(null)
         }
     }
 
@@ -345,7 +343,6 @@ class StatusBarService : Service() {
     }
     override fun onDestroy() {
         getSharedPreferences("settings", MODE_PRIVATE).unregisterOnSharedPreferenceChangeListener(appearanceListener)
-        AutoColour.publish(null)
         try{unregisterReceiver(batteryRx)}catch(_:Exception){}
         unregisterDndReceiverIfNeeded()
         OverlayPositionPreview.active.removeObserver(positionPreviewObserver)

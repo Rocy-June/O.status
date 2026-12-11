@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="section_appearance">外观</string>
-    <string name="indicator_colour">指示器颜色</string>
-    <string name="indicator_colour_help">关于自动深浅主题</string>
+    <string name="indicator_colour_help">关于自动主题</string>
     <string name="battery_percentage">电量百分比</string>
-    <string name="position_size">位置与大小</string>
     <string name="section_permissions">权限</string>
     <string name="display_over_apps">显示在其他应用上层</string>
     <string name="phone_status">手机状态</string>
@@ -14,10 +12,9 @@
     <string name="language">语言</string>
     <string name="system_default">跟随系统</string>
     <string name="version_label">版本 %1$s</string>
-    <string name="shizuku_explanation">自动深浅主题通过 Shizuku 跟随当前应用的状态栏配色。暂时无法读取时，指示器使用基础样式。</string>
+    <string name="shizuku_explanation">自动主题通过Shizuku检测状态栏配色，当Shizuku不可用时，将回退到下方基础样式</string>
     <string name="colour_black">黑色</string>
     <string name="colour_white">白色</string>
-    <string name="colour_auto">自动</string>
     <string name="allowed">已允许</string>
     <string name="permission_required">"需要授权  ›"</string>
     <string name="shizuku_not_installed">"未安装  ›"</string>
@@ -56,14 +53,11 @@
     <string name="notification_channel_overlay">O.status 悬浮层</string>
     <string name="notification_active">运行中</string>
     <string name="indicator_appearance">指示器外观</string>
-    <string name="auto_theme">自动深浅主题</string>
+    <string name="auto_theme">自动主题</string>
     <string name="appearance_preview">效果预览</string>
     <string name="base_style">基础样式</string>
-    <string name="base_hint">关闭自动或暂时无法读取状态栏配色时使用。</string>
     <string name="colour_grey">灰色</string>
     <string name="colour_custom">自定义</string>
-    <string name="using_base">使用基础样式 · %1$s</string>
-    <string name="following_colour">跟随状态栏 · %1$s</string>
     <string name="primary_colour">主色</string>
     <string name="battery_arc">电量弧线</string>
     <string name="battery_number">电量数字</string>
@@ -76,11 +70,10 @@
     <string name="inherit_colour">继承主色</string>
     <string name="invalid_colour">请输入 6 或 8 位十六进制颜色，例如 #808080。</string>
     <string name="checkerboard">棋盘格</string>
-    <string name="enlarge_preview">放大预览 · %1$s</string>
-    <string name="overlay_inactive">指示器未启用</string>
     <string name="position_offset">偏移</string>
     <string name="position_offset_help">关于位置微移</string>
     <string name="position_offset_explanation">你现在看到的是指示器的基准位置。日常使用时，指示器会偶尔在这个位置附近轻微移动，以降低屏幕烧屏的风险。</string>
+    <string name="section_behavior">行为</string>
     <string name="dnd_avoidance">勿扰避让</string>
     <string name="dnd_avoidance_hint">仅在指示器位于右侧时生效。</string>
     <string name="dnd_avoidance_distance">避让距离</string>
@@ -89,4 +82,5 @@
     <string name="increase_position_value">增大%1$s</string>
     <string name="allowed_permissions">已允许权限</string>
     <string name="no_allowed_permissions">还没有已允许的权限。</string>
+    <string name="preview_background">%1$s背景预览</string>
 </resources>

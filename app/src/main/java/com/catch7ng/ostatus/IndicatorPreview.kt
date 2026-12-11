@@ -1,11 +1,12 @@
 package com.catch7ng.ostatus
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Path
-import android.graphics.Rect
 import android.graphics.Paint
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.graphics.ColorFilter
 import android.graphics.PixelFormat
@@ -32,19 +33,36 @@ internal enum class PreviewScene(val label: Int) {
 }
 
 internal class IndicatorSample(
-    private val ground: PreviewGround,
-    private val checkSize: Int,
-    private val radius: Float
+    ground: PreviewGround,
+    checkSize: Int,
+    private val radius: Float,
+    private val stroke: Float,
+    borderColour: Int
 ) : Drawable() {
-    private val outline = Path()
-
-    override fun onBoundsChange(bounds: Rect) {
-        outline.reset()
-        outline.addRoundRect(0f, 0f, bounds.width().toFloat(), bounds.height().toFloat(), radius, radius, Path.Direction.CW)
+    private val painter = IndicatorPainter()
+    private val groundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = when (ground) {
+            PreviewGround.DARK -> Color.BLACK
+            PreviewGround.LIGHT -> Color.WHITE
+            PreviewGround.CHECKS -> 0xFFBBBBBB.toInt()
+        }
+        if (ground == PreviewGround.CHECKS) {
+            val pattern = Bitmap.createBitmap(checkSize * 2, checkSize * 2, Bitmap.Config.ARGB_8888)
+            pattern.eraseColor(color)
+            val patternCanvas = Canvas(pattern)
+            val square = Paint().apply { color = 0xFF606060.toInt() }
+            val size = checkSize.toFloat()
+            patternCanvas.drawRect(0f, 0f, size, size, square)
+            patternCanvas.drawRect(size, size, size * 2, size * 2, square)
+            shader = BitmapShader(pattern, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        }
+    }
+    private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = borderColour
+        style = Paint.Style.STROKE
+        strokeWidth = stroke
     }
 
-    private val painter = IndicatorPainter()
-    private val paint = Paint()
     var appearance: IndicatorAppearance? = null
         set(value) { if (field != value) { field = value; invalidateSelf() } }
     var indicatorSize: Int = Int.MAX_VALUE
@@ -52,26 +70,17 @@ internal class IndicatorSample(
 
     override fun draw(canvas: Canvas) {
         val b = bounds
-        canvas.save()
+        val w = b.width().toFloat()
+        val h = b.height().toFloat()
+        val saved = canvas.save()
         canvas.translate(b.left.toFloat(), b.top.toFloat())
-        canvas.clipPath(outline)
-        canvas.drawColor(when (ground) {
-            PreviewGround.DARK -> Color.BLACK
-            PreviewGround.LIGHT -> Color.WHITE
-            PreviewGround.CHECKS -> 0xFFBBBBBB.toInt()
-        })
-        if (ground == PreviewGround.CHECKS) {
-            paint.color = 0xFF606060.toInt()
-            for (y in 0 until b.height() step checkSize) {
-                for (x in (y / checkSize % 2) * checkSize until b.width() step 2 * checkSize) {
-                    canvas.drawRect(x.toFloat(), y.toFloat(), (x + checkSize).toFloat(), (y + checkSize).toFloat(), paint)
-                }
-            }
-        }
+        canvas.drawRoundRect(0f, 0f, w, h, radius, radius, groundPaint)
+        val half = stroke / 2f
+        canvas.drawRoundRect(half, half, w - half, h - half, radius - half, radius - half, border)
         val size = min(indicatorSize, min(b.width(), b.height()))
-        canvas.translate((b.width() - size) / 2f, (b.height() - size) / 2f)
+        canvas.translate((w - size) / 2f, (h - size) / 2f)
         appearance?.let { painter.draw(canvas, size, size, it) }
-        canvas.restore()
+        canvas.restoreToCount(saved)
     }
 
     override fun setAlpha(alpha: Int) {}
@@ -79,7 +88,7 @@ internal class IndicatorSample(
     @Deprecated("Deprecated in Android") override fun getOpacity() = PixelFormat.TRANSLUCENT
 }
 
-internal fun Context.sampleDrawable(ground: PreviewGround, radiusDp: Int = 0): IndicatorSample {
+internal fun Context.sampleDrawable(ground: PreviewGround, borderColour: Int): IndicatorSample {
     val density = resources.displayMetrics.density
-    return IndicatorSample(ground, (6 * density).roundToInt().coerceAtLeast(1), radiusDp * density)
+    return IndicatorSample(ground, (6 * density).roundToInt().coerceAtLeast(1), 12 * density, density, borderColour)
 }

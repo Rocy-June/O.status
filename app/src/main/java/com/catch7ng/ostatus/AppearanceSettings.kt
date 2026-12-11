@@ -2,11 +2,7 @@ package com.catch7ng.ostatus
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.content.res.Configuration
-import android.provider.Settings
 import android.graphics.Color
-import androidx.lifecycle.LiveData
-import androidx.lifecycle.MutableLiveData
 
 internal enum class BaseStyle(val label: Int) {
     BLACK(R.string.colour_black), WHITE(R.string.colour_white), GREY(R.string.colour_grey),
@@ -67,33 +63,6 @@ internal data class AppearanceSettings(
                 .associateWith { prefs.getInt(it.key, GREY) }
             return AppearanceSettings(prefs.getBoolean(AUTO, true), base, colours)
         }
-    }
-}
-
-// The overlay and settings Activities share a process. A reading is valid only for this session.
-internal object AutoColour {
-    private val latest = MutableLiveData<Boolean?>(null)
-    val reading: LiveData<Boolean?> get() = latest
-
-    fun publish(black: Boolean?) {
-        if (latest.value != black) latest.value = black
-    }
-}
-
-internal fun AppearanceSettings.summary(context: Context, black: Boolean?): String {
-    val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
-    if (!prefs.getBoolean("duo_enabled", true) || !Settings.canDrawOverlays(context)) {
-        return context.getString(R.string.overlay_inactive)
-    }
-    val night = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-    val baseLabel = if (base == BaseStyle.SYSTEM) {
-        if (night) R.string.colour_white else R.string.colour_black
-    } else base.label
-    return when {
-        !automatic -> context.getString(baseLabel)
-        black == null -> context.getString(R.string.using_base, context.getString(baseLabel))
-        else -> context.getString(R.string.following_colour,
-            context.getString(if (black) R.string.colour_black else R.string.colour_white))
     }
 }
 

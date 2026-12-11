@@ -1,14 +1,10 @@
 package com.catch7ng.ostatus
 
-import android.content.Intent
-import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.TypedValue
-import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.*
-import androidx.appcompat.app.AlertDialog
 
 class AppearanceActivity : SettingsPageActivity() {
     override val pageTitle = R.string.indicator_appearance
@@ -16,8 +12,7 @@ class AppearanceActivity : SettingsPageActivity() {
     private lateinit var settings: AppearanceSettings
     private lateinit var autoSwitch: OStatusSwitch
     private lateinit var batterySwitch: OStatusSwitch
-    private lateinit var status: TextView
-    private lateinit var baseHint: TextView
+    private var positionControls: PositionControls? = null
     private lateinit var custom: LinearLayout
     private val choices = mutableMapOf<BaseStyle, RadioButton>()
     private val colourValues = mutableMapOf<ColourPart, TextView>()
@@ -29,7 +24,6 @@ class AppearanceActivity : SettingsPageActivity() {
         scene = savedInstanceState?.getString("scene")?.let(PreviewScene::valueOf) ?: PreviewScene.WIFI
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(OverlayPositionPreview)
-        AutoColour.reading.observe(this) { updateStatus() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -42,37 +36,50 @@ class AppearanceActivity : SettingsPageActivity() {
         refresh()
     }
 
+    override fun onPause() {
+        positionControls?.finishNumberEdit()
+        super.onPause()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        positionControls?.finishEditOnOutsideTouch(event)
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun addSettings(content: LinearLayout) {
         settings = AppearanceSettings.load(this)
+        choices.clear()
+        colourValues.clear()
+        samples.clear()
         section(content, R.string.appearance_preview)
         addPreviews(content)
 
-        val mode = card(content)
-        autoSwitch = toggle(mode, R.string.auto_theme) { checked ->
-            prefs.edit().putBoolean(AppearanceSettings.AUTO, checked).apply()
-            settings = settings.copy(automatic = checked)
-            updateMode()
-        }
-        val explanation = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), 0, dp(8), 0)
-            mode.addView(this)
-        }
-        status = text(13, secondary)
-        explanation.addView(status, LinearLayout.LayoutParams(0, -2, 1f))
-        val help = helpButton(R.string.indicator_colour_help) {
-            IndicatorColourInfoDialog().show(supportFragmentManager, "auto_help")
-        }
-        explanation.addView(help, LinearLayout.LayoutParams(dp(48), dp(48)))
+        section(content, R.string.display_layout)
+        val controls = PositionControls(this, ::updateSamples)
+        positionControls = controls
+        controls.addLayout(content)
 
         section(content, R.string.base_style)
-        baseHint = text(13, secondary).apply {
-            setText(R.string.base_hint)
-            setPadding(dp(12), 0, dp(12), dp(7))
+        val mode = card(content)
+        batterySwitch = toggle(mode, R.string.battery_percentage) { enabled ->
+            prefs.edit().putBoolean("battery_percentage", enabled).apply()
+            BootPrefs.setBatteryPercentage(this, enabled)
+            updateSamples()
         }
-        content.addView(baseHint)
+        val help = helpButton(R.string.indicator_colour_help) {
+            if (supportFragmentManager.findFragmentByTag("auto_help") == null) {
+                IndicatorColourInfoDialog().showNow(supportFragmentManager, "auto_help")
+            }
+        }
+        val automatic = SettingsRow(this, getString(R.string.auto_theme), primary, titleAction = help)
+        autoSwitch = automatic.addToggle(settings.automatic) { checked ->
+            prefs.edit().putBoolean(AppearanceSettings.AUTO, checked).apply()
+            settings = settings.copy(automatic = checked)
+            true
+        }
+        mode.addView(automatic)
         val styles = choiceGroup()
-        content.addView(styles, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
+        mode.addView(styles)
         for (style in BaseStyle.entries) {
             if (style == BaseStyle.SYSTEM && settings.base != style) continue
             val button = choiceRow(getString(style.label)).apply {
@@ -95,16 +102,9 @@ class AppearanceActivity : SettingsPageActivity() {
             }
         }
 
-        section(content, R.string.display_layout)
-        val layout = card(content)
-        batterySwitch = toggle(layout, R.string.battery_percentage) { enabled ->
-            prefs.edit().putBoolean("battery_percentage", enabled).apply()
-            BootPrefs.setBatteryPercentage(this, enabled)
-            updateSamples()
-        }
-        val position = row(layout, R.string.position_size)
-        position.addView(ForwardChevronView(this), LinearLayout.LayoutParams(dp(18), dp(32)))
-        clickable(position) { startActivity(Intent(this, PositionSizeActivity::class.java)) }
+        section(content, R.string.section_behavior)
+        controls.addBehavior(content)
+
         refresh()
     }
 
@@ -121,17 +121,14 @@ class AppearanceActivity : SettingsPageActivity() {
             listOf(PreviewGround.LIGHT, PreviewGround.CHECKS, PreviewGround.DARK)
         }
         for ((index, ground) in grounds.withIndex()) {
-            val sample = sampleDrawable(ground, 12)
+            val sample = sampleDrawable(ground, separator)
             samples += sample
-            val frame = FrameLayout(this).apply {
-                background = rounded(cardColor, 12)
-                clipToOutline = true
-                foreground = rounded(Color.TRANSPARENT, 12).apply { setStroke(dp(1), separator) }
-                contentDescription = getString(R.string.enlarge_preview, getString(ground.label))
-                addView(View(this@AppearanceActivity).apply { background = sample })
-                setOnClickListener { showLargePreview(ground) }
+            val tile = View(this).apply {
+                background = sample
+                contentDescription = getString(R.string.preview_background, getString(ground.label))
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             }
-            previewStrip.addView(frame, LinearLayout.LayoutParams(dp(76), dp(72), 1f).apply {
+            previewStrip.addView(tile, LinearLayout.LayoutParams(dp(76), dp(72), 1f).apply {
                 if (index > 0) marginStart = dp(8)
             })
         }
@@ -140,18 +137,6 @@ class AppearanceActivity : SettingsPageActivity() {
             updateSamples()
         }
         content.addView(selector, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) })
-    }
-
-    private fun showLargePreview(ground: PreviewGround) {
-        val sample = sampleDrawable(ground).apply {
-            appearance = scene.sample(settings, prefs.getBoolean("battery_percentage", false), dark)
-            indicatorSize = dp(128)
-        }
-        val panel = FrameLayout(this).apply {
-            addView(View(context).apply { background = sample }, FrameLayout.LayoutParams(-1, dp(180)))
-        }
-        AlertDialog.Builder(this).setTitle(ground.label).setView(panel)
-            .setPositiveButton(android.R.string.ok, null).show().applySettingsStyle()
     }
 
     internal fun saveColour(part: ColourPart, colour: Int?) {
@@ -171,11 +156,6 @@ class AppearanceActivity : SettingsPageActivity() {
         for ((style, button) in choices) {
             button.visibility = if (style == BaseStyle.SYSTEM && style != settings.base) View.GONE else View.VISIBLE
             button.isChecked = style == settings.base
-            val sample = sampleDrawable(PreviewGround.CHECKS, 6).apply {
-                appearance = PreviewScene.WIFI.sample(settings.copy(base = style), false, dark)
-                setBounds(0, 0, dp(40), dp(32))
-            }
-            button.setCompoundDrawablesRelative(null, null, sample, null)
         }
         custom.visibility = if (settings.base == BaseStyle.CUSTOM) View.VISIBLE else View.GONE
         if (settings.base == BaseStyle.CUSTOM) for ((part, label) in colourValues) {
@@ -186,17 +166,7 @@ class AppearanceActivity : SettingsPageActivity() {
             label.setCompoundDrawablesRelative(chip, null, null, null)
             label.compoundDrawablePadding = dp(8)
         }
-        updateMode()
         updateSamples()
-    }
-
-    private fun updateMode() {
-        baseHint.visibility = if (settings.automatic) View.VISIBLE else View.GONE
-        updateStatus()
-    }
-
-    private fun updateStatus() {
-        status.text = settings.summary(this, AutoColour.reading.value)
     }
 
     private fun updateSamples() {
@@ -220,7 +190,7 @@ class AppearanceActivity : SettingsPageActivity() {
             setText(title); isAccessibilityHeading = true; setPadding(dp(12), dp(12), dp(12), dp(6))
         })
     }
-    private fun rounded(colour: Int, radius: Int) = GradientDrawable().apply { setColor(colour); cornerRadius = dp(radius).toFloat() }
+    private fun rounded(colour: Int, radius: Int) = android.graphics.drawable.GradientDrawable().apply { setColor(colour); cornerRadius = dp(radius).toFloat() }
     private fun card(parent: LinearLayout) = SettingsCard(this, cardColor, separator).also {
         parent.addView(it, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(6) })
     }

@@ -2,7 +2,6 @@ package com.catch7ng.ostatus
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -15,15 +14,9 @@ class MainActivity : SettingsPageActivity() {
     override val showBackButton = false
     private val prefs by lazy { getSharedPreferences("settings", MODE_PRIVATE) }
     private lateinit var permissions: PermissionRows
-    private var colorValue: TextView? = null
     private val shizukuReceived = Shizuku.OnBinderReceivedListener { runOnUiThread(::refreshPermissionStates) }
     private val shizukuDied = Shizuku.OnBinderDeadListener { runOnUiThread(::refreshPermissionStates) }
     private val shizukuAuthorized = Shizuku.OnRequestPermissionResultListener { _, _ -> runOnUiThread(::refreshPermissionStates) }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        AutoColour.reading.observe(this) { refreshAppearanceSummary() }
-    }
 
     override fun onStart() {
         super.onStart()
@@ -41,7 +34,6 @@ class MainActivity : SettingsPageActivity() {
 
     override fun onResume() {
         super.onResume()
-        refreshAppearanceSummary()
         refreshPermissionStates()
         ensureOverlayStartedIfEnabled()
     }
@@ -67,7 +59,6 @@ class MainActivity : SettingsPageActivity() {
             } else {
                 prefs.edit().putBoolean("duo_enabled", requested).apply()
                 BootPrefs.setEnabled(this@MainActivity, requested)
-                refreshAppearanceSummary()
                 if (requested) ContextCompat.startForegroundService(this@MainActivity, Intent(this@MainActivity, StatusBarService::class.java))
                 else stopService(Intent(this@MainActivity, StatusBarService::class.java))
                 true
@@ -82,25 +73,19 @@ class MainActivity : SettingsPageActivity() {
         content.addView(permissions.card)
 
         sectionTitle(content, getString(R.string.section_appearance))
-        val appearance = card()
-        colorValue = valueLabel("").apply { setPadding(0, 0, 0, 0); textSize = 13f }
-        val appearanceRow = row(getString(R.string.indicator_appearance), colorValue)
-        appearanceRow.addView(ForwardChevronView(this), LinearLayout.LayoutParams(dp(18), dp(32)))
-        appearanceRow.setOnClickListener { startActivity(Intent(this, AppearanceActivity::class.java)) }
-        appearance.addView(appearanceRow)
+        val appearance = SettingsCard(this, cardColor, separator)
+        appearance.addView(navigationRow(R.string.indicator_appearance, AppearanceActivity::class.java))
+        val languageLabel = TextView(this).apply {
+            setText(R.string.language_english_label)
+            textSize = 13f
+            setTextColor(secondary)
+        }
+        appearance.addView(navigationRow(R.string.language, LanguageActivity::class.java, languageLabel))
         content.addView(appearance)
 
         sectionTitle(content, getString(R.string.section_options))
         val options = card()
-        val detailsRow = row(getString(R.string.details))
-        detailsRow.addView(ForwardChevronView(this), LinearLayout.LayoutParams(dp(18), dp(32)))
-        detailsRow.setOnClickListener { startActivity(Intent(this, DetailsActivity::class.java)) }
-        options.addView(detailsRow)
-        options.addView(separatorView())
-        val languageRow = row(getString(R.string.language))
-        languageRow.addView(ForwardChevronView(this), LinearLayout.LayoutParams(dp(18), dp(32)))
-        languageRow.setOnClickListener { startActivity(Intent(this, LanguageActivity::class.java)) }
-        options.addView(languageRow)
+        options.addView(navigationRow(R.string.details, DetailsActivity::class.java))
         content.addView(options)
 
         val footer = LinearLayout(this).apply {
@@ -130,13 +115,8 @@ class MainActivity : SettingsPageActivity() {
         footerMain.addView(footerText(getString(R.string.copyright_notice)))
         footer.addView(footerMain)
         content.addView(footer)
-        refreshAppearanceSummary()
 
         refreshPermissionStates()
-    }
-
-    private fun refreshAppearanceSummary() {
-        colorValue?.text = AppearanceSettings.load(this).summary(this, AutoColour.reading.value)
     }
 
     private fun refreshPermissionStates() {
@@ -165,16 +145,6 @@ class MainActivity : SettingsPageActivity() {
     private fun card() = SettingsCard(this, cardColor)
 
     private fun row(title: String, subtitle: TextView? = null) = SettingsRow(this, title, primary, subtitle)
-
-    private fun valueLabel(value: String) = TextView(this).apply {
-        text = value; textSize = 15f; setTextColor(secondary); gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(10), 0, 0, 0)
-    }
-
-    private fun separatorView() = View(this).apply {
-        setBackgroundColor(separator)
-        layoutParams = LinearLayout.LayoutParams(-1, 1).apply { marginStart = dp(16) }
-    }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults); refreshPermissionStates()

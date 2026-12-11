@@ -7,10 +7,8 @@
     <string name="section_status_bar" translatable="false">O STATUS BAR</string>
     <string name="status_bar" translatable="false">O Status Bar</string>
     <string name="section_appearance">APPEARANCE</string>
-    <string name="indicator_colour">Indicator Colour</string>
-    <string name="indicator_colour_help">About automatic light/dark theme</string>
+    <string name="indicator_colour_help">About automatic theme</string>
     <string name="battery_percentage">Battery Percentage</string>
-    <string name="position_size">Position &amp; Size</string>
     <string name="section_permissions">PERMISSIONS</string>
     <string name="display_over_apps">Display Over Apps</string>
     <string name="phone_status">Phone Status</string>
@@ -20,10 +18,9 @@
     <string name="language">Language</string>
     <string name="system_default">System default</string>
     <string name="version_label">V%1$s</string>
-    <string name="shizuku_explanation">Automatic theme uses Shizuku to match the current app’s status bar. Until a colour is available, your indicator uses the base style.</string>
+    <string name="shizuku_explanation">Automatic theme uses Shizuku to detect the status bar colours. If Shizuku is unavailable, the base style below is used.</string>
     <string name="colour_black">Black</string>
     <string name="colour_white">White</string>
-    <string name="colour_auto">Auto</string>
     <string name="allowed">Allowed</string>
     <string name="permission_required">"Required  ›"</string>
     <string name="shizuku_not_installed">"Not Installed  ›"</string>
@@ -67,14 +64,11 @@
     <string name="notification_channel_overlay">O.status overlay</string>
     <string name="notification_active">Active</string>
     <string name="indicator_appearance">Indicator appearance</string>
-    <string name="auto_theme">Automatic light/dark theme</string>
+    <string name="auto_theme">Automatic theme</string>
     <string name="appearance_preview">Preview</string>
     <string name="base_style">Base style</string>
-    <string name="base_hint">Used when automatic is off or the status bar colour is unavailable.</string>
     <string name="colour_grey">Grey</string>
     <string name="colour_custom">Custom</string>
-    <string name="using_base">Using base style · %1$s</string>
-    <string name="following_colour">Following status bar · %1$s</string>
     <string name="primary_colour">Primary colour</string>
     <string name="battery_arc">Battery arc</string>
     <string name="battery_number">Battery number</string>
@@ -87,11 +81,10 @@
     <string name="inherit_colour">Inherit</string>
     <string name="invalid_colour">Enter 6 or 8 hex digits, for example #808080.</string>
     <string name="checkerboard">Checkerboard</string>
-    <string name="enlarge_preview">Enlarge preview · %1$s</string>
-    <string name="overlay_inactive">Indicator is off</string>
     <string name="position_offset">Offset</string>
     <string name="position_offset_help">About position changes</string>
     <string name="position_offset_explanation">What you see now is the indicator’s base position. In everyday use, it may shift very slightly around this spot to help reduce screen burn-in.</string>
+    <string name="section_behavior">Behaviour</string>
     <string name="dnd_avoidance">Do Not Disturb avoidance</string>
     <string name="dnd_avoidance_hint">Applies to the right-side indicator.</string>
     <string name="dnd_avoidance_distance">Shift distance</string>
@@ -100,4 +93,6 @@
     <string name="increase_position_value">Increase %1$s</string>
     <string name="allowed_permissions">Allowed permissions</string>
     <string name="no_allowed_permissions">No permissions have been allowed yet.</string>
+    <string name="preview_background">Preview on %1$s</string>
+    <string name="language_english_label" translatable="false">Language</string>
 </resources>
