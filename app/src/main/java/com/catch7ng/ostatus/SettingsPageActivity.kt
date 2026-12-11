@@ -4,7 +4,6 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
-import android.view.View
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -16,7 +15,6 @@ abstract class SettingsPageActivity : AppCompatActivity() {
     protected abstract fun addSettings(content: LinearLayout)
 
     protected val dark get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    private val pageColor get() = if (dark) Color.BLACK else Color.rgb(242, 242, 247)
     protected val cardColor get() = if (dark) Color.rgb(28, 28, 30) else Color.WHITE
     protected val primary get() = if (dark) Color.WHITE else Color.BLACK
     protected val secondary get() = if (dark) Color.rgb(142, 142, 147) else Color.rgb(99, 99, 102)
@@ -26,11 +24,8 @@ abstract class SettingsPageActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = pageColor
-        window.navigationBarColor = pageColor
-        if (!dark) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
 
-        val scroll = ScrollView(this).apply { setBackgroundColor(pageColor) }
+        val scroll = ScrollView(this).apply { setBackgroundResource(R.color.page_background) }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(38), dp(20), dp(28))

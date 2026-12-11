@@ -31,7 +31,6 @@ class MainActivity : AppCompatActivity() {
     private var colorValue: TextView? = null
 
     private val dark get() = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-    private val pageColor get() = if (dark) Color.BLACK else Color.rgb(242,242,247)
     private val cardColor get() = if (dark) Color.rgb(28,28,30) else Color.WHITE
     private val primary get() = if (dark) Color.WHITE else Color.BLACK
     private val secondary get() = if (dark) Color.rgb(142,142,147) else Color.rgb(99,99,102)
@@ -39,9 +38,6 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = pageColor
-        window.navigationBarColor = pageColor
-        if (!dark) window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
         buildUi()
     }
 
@@ -63,7 +59,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildUi() {
         val scroll = ScrollView(this).apply {
-            setBackgroundColor(pageColor)
+            setBackgroundResource(R.color.page_background)
             isFillViewport = true
             isVerticalScrollBarEnabled = false
             overScrollMode = View.OVER_SCROLL_NEVER
