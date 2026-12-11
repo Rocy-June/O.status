@@ -95,4 +95,7 @@
     <string name="dnd_avoidance">Do Not Disturb avoidance</string>
     <string name="dnd_avoidance_hint">Applies to the right-side indicator.</string>
     <string name="dnd_avoidance_distance">Shift distance</string>
+    <string name="reset_position_value">Reset %1$s</string>
+    <string name="decrease_position_value">Decrease %1$s</string>
+    <string name="increase_position_value">Increase %1$s</string>
 </resources>

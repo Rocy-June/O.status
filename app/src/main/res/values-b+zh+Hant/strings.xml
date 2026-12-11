@@ -84,4 +84,7 @@
     <string name="dnd_avoidance">勿擾避讓</string>
     <string name="dnd_avoidance_hint">僅在指示器位於右側時生效。</string>
     <string name="dnd_avoidance_distance">避讓距離</string>
+    <string name="reset_position_value">重設%1$s</string>
+    <string name="decrease_position_value">減少%1$s</string>
+    <string name="increase_position_value">增加%1$s</string>
 </resources>
